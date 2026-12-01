@@ -1,7 +1,10 @@
 {
   "config": {
     "abort": {
-      "already_configured": "A conta já está configurada"
+      "already_configured": "A conta já está configurada",
+      "reauth_successful": "Reautenticação realizada com sucesso",
+      "reconfigure_successful": "Reconfiguração realizada com sucesso",
+      "unique_id_mismatch": "As credenciais pertencem a outra conta NEPViewer. Entre com a conta que foi configurada antes."
     },
     "error": {
       "cannot_connect": "Falha ao conectar",
@@ -9,6 +12,27 @@
       "unknown": "Erro inesperado"
     },
     "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Senha"
+        },
+        "data_description": {
+          "password": "A senha da sua conta NEPViewer."
+        },
+        "description": "O NEPViewer recusou a senha da conta {email}. Digite a senha atual.",
+        "title": "A autenticação expirou para {name}"
+      },
+      "reconfigure": {
+        "data": {
+          "email": "E-mail",
+          "password": "Senha"
+        },
+        "data_description": {
+          "email": "O endereço de e-mail da sua conta NEPViewer.",
+          "password": "A senha da sua conta NEPViewer."
+        },
+        "description": "Atualize o endereço de e-mail ou a senha da sua conta NEPViewer."
+      },
       "user": {
         "data": {
           "email": "E-mail",

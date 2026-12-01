@@ -1,7 +1,10 @@
 {
   "config": {
     "abort": {
-      "already_configured": "Account is already configured"
+      "already_configured": "Account is already configured",
+      "reauth_successful": "Re-authentication was successful",
+      "reconfigure_successful": "Reconfiguration was successful",
+      "unique_id_mismatch": "The credentials belong to a different NEPViewer account. Sign in with the account that was set up before."
     },
     "error": {
       "cannot_connect": "Failed to connect",
@@ -9,6 +12,27 @@
       "unknown": "Unexpected error"
     },
     "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Password"
+        },
+        "data_description": {
+          "password": "The password for your NEPViewer account."
+        },
+        "description": "NEPViewer rejected the password of the account {email}. Enter the current password.",
+        "title": "Authentication expired for {name}"
+      },
+      "reconfigure": {
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "email": "The email address of your NEPViewer account.",
+          "password": "The password for your NEPViewer account."
+        },
+        "description": "Update the email address or the password of your NEPViewer account."
+      },
       "user": {
         "data": {
           "email": "Email",

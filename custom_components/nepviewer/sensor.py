@@ -194,7 +194,8 @@ async def async_setup_entry(
                     )
                     for description in MODULE_SENSOR_DESCRIPTIONS
                 )
-        async_add_entities(entities)
+        if entities:
+            async_add_entities(entities)
 
     _async_add_new_entities()
     entry.async_on_unload(coordinator.async_add_listener(_async_add_new_entities))

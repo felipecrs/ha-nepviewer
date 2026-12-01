@@ -327,30 +327,38 @@ async def test_hardware_kept_on_bad_refresh(
 
 
 @pytest.mark.freeze_time(LAST_REPORTED)
+@pytest.mark.parametrize(
+    ("sids", "sns"),
+    [
+        pytest.param(["new_sid", "other_sid"], ["NEW_SN"], id="full_sites"),
+        pytest.param(["new_sid"], ["NEW_SN", "OTHER_SN"], id="full_devices"),
+    ],
+)
 async def test_hardware_kept_on_full_page(
     hass: HomeAssistant,
     device_registry: dr.DeviceRegistry,
     mock_config_entry: MockConfigEntry,
     mock_nepviewer: MagicMock,
     freezer: FrozenDateTimeFactory,
+    sids: list[str],
+    sns: list[str],
 ) -> None:
     """Test that nothing is removed when a list can continue on another page."""
     mock_config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
+    mock_nepviewer.get_sites.return_value = [Site({"sid": sid}) for sid in sids]
     mock_nepviewer.get_devices.return_value = [
-        Device({"sid": "test_sid", "sn": "NEW_SN"})
+        Device({"sid": "new_sid", "sn": sn}) for sn in sns
     ]
-    with patch("custom_components.nepviewer.coordinator.PAGE_SIZE", 1):
+    with patch("custom_components.nepviewer.coordinator.PAGE_SIZE", 2):
         await _async_update(hass, freezer)
 
-    assert device_registry.async_get_device_by_identifier(
-        (DOMAIN, "TEST_SN"), mock_config_entry.entry_id
-    )
-    assert device_registry.async_get_device_by_identifier(
-        (DOMAIN, "NEW_SN"), mock_config_entry.entry_id
-    )
+    for identifier in ("test_sid", "TEST_SN", *sids, *sns):
+        assert device_registry.async_get_device_by_identifier(
+            (DOMAIN, identifier), mock_config_entry.entry_id
+        ), identifier
 
 
 @pytest.mark.freeze_time(LAST_REPORTED)

@@ -21,7 +21,7 @@ from aionepviewer import (
 )
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import (
@@ -162,6 +162,7 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
             device_modules=device_modules,
         )
 
+    @callback
     def _async_update_device_registry(self) -> None:
         """Add the sites and devices to the device registry, and remove stale ones."""
         device_registry = dr.async_get(self.hass)

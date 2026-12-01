@@ -205,6 +205,7 @@ async def test_reconfigure(
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
+    assert mock_config_entry.title == new_input[CONF_EMAIL]
     assert mock_config_entry.data == new_input
 
 

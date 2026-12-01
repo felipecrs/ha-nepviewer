@@ -141,6 +141,11 @@ async def test_auth_failed(
 
     assert hass.states.get(SITE_ENTITY_ID).state == STATE_UNAVAILABLE
 
+    flows = hass.config_entries.flow.async_progress()
+    assert len(flows) == 1
+    assert flows[0]["step_id"] == "reauth_confirm"
+    assert flows[0]["context"]["entry_id"] == mock_config_entry.entry_id
+
 
 async def test_session_rejected(
     hass: HomeAssistant,

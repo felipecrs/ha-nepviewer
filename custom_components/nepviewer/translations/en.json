@@ -2,8 +2,6 @@
   "config": {
     "abort": {
       "already_configured": "Account is already configured",
-      "reauth_successful": "Re-authentication was successful",
-      "reconfigure_successful": "Reconfiguration was successful",
       "unique_id_mismatch": "The credentials belong to a different NEPViewer account. Sign in with the account that was set up before."
     },
     "error": {
@@ -19,7 +17,7 @@
         "data_description": {
           "password": "The password for your NEPViewer account."
         },
-        "description": "NEPViewer rejected the password of the account {email}. Enter the current password.",
+        "description": "NEPViewer rejected the password of the account {email}. Enter the new password.",
         "title": "Authentication expired for {name}"
       },
       "reconfigure": {

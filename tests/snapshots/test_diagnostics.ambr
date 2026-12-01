@@ -7,9 +7,15 @@
           'CPUVersion': '1.0',
           'WIFIVersion': '2.0',
           'alias': '**REDACTED**',
+          'city': '**REDACTED**',
+          'installerEmail': '**REDACTED**',
           'modelName': 'Test Model',
           'sid': 'test_sid',
+          'siteName': '**REDACTED**',
           'sn': '**REDACTED**',
+          'stateName': '**REDACTED**',
+          'street': '**REDACTED**',
+          'userEmail': '**REDACTED**',
         }),
         'modules': list([
           dict({
@@ -28,7 +34,7 @@
           }),
           'totalNow': 1500.0,
         }),
-        'reporting': False,
+        'reporting': True,
       }),
     ]),
     'entry_data': dict({
@@ -53,6 +59,7 @@
           'countryName': 'Brazil',
           'distributorEmail': '**REDACTED**',
           'installerEmail': '**REDACTED**',
+          'logo': '**REDACTED**',
           'sid': 'test_sid',
           'siteName': '**REDACTED**',
           'sn': '**REDACTED**',

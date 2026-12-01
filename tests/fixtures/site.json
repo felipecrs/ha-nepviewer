@@ -15,5 +15,6 @@
       "status": 0,
       "now": 1500
     }
-  ]
+  ],
+  "logo": "https://example.com/logo.png"
 }

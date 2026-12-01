@@ -8,6 +8,10 @@ from syrupy.assertion import SnapshotAssertion
 
 from homeassistant.core import HomeAssistant
 
+from .conftest import LAST_REPORTED
+
+pytestmark = pytest.mark.freeze_time(LAST_REPORTED)
+
 
 @pytest.mark.usefixtures("mock_nepviewer")
 async def test_entry_diagnostics(

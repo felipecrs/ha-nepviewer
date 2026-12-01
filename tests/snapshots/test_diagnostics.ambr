@@ -28,6 +28,7 @@
           }),
           'totalNow': 1500.0,
         }),
+        'reporting': False,
       }),
     ]),
     'entry_data': dict({
@@ -50,11 +51,14 @@
         'site': dict({
           'city': '**REDACTED**',
           'countryName': 'Brazil',
+          'distributorEmail': '**REDACTED**',
           'installerEmail': '**REDACTED**',
           'sid': 'test_sid',
           'siteName': '**REDACTED**',
+          'sn': '**REDACTED**',
           'stateName': '**REDACTED**',
           'street': '**REDACTED**',
+          'thirdPartyOwnerEmail': '**REDACTED**',
           'userEmail': '**REDACTED**',
         }),
       }),

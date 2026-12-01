@@ -23,7 +23,9 @@ TO_REDACT = {
     "street",
     "zipCode",
     # Personal information
+    "distributorEmail",
     "installerEmail",
+    "thirdPartyOwnerEmail",
     "userEmail",
     # Serial numbers
     "plcSN",
@@ -50,6 +52,7 @@ async def async_get_config_entry_diagnostics(
             "devices": [
                 {
                     "device": device.raw_data,
+                    "reporting": coordinator.is_device_reporting(device),
                     "overview": data.device_overviews[device.sn].raw_data,
                     "modules": [
                         module.raw_data

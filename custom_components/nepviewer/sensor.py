@@ -14,7 +14,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import ChildDeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -144,30 +144,60 @@ async def async_setup_entry(
 ) -> None:
     """Set up NEPViewer sensors from a config entry."""
     coordinator = entry.runtime_data
+    device_registry = dr.async_get(hass)
+    known_identifiers: set[str] = set()
 
-    entities: list[SensorEntity] = [
-        NepViewerSiteSensorEntity(coordinator, site.sid, description)
-        for site in coordinator.sites
-        for description in SITE_SENSOR_DESCRIPTIONS
-    ]
-    entities.extend(
-        NepViewerDeviceSensorEntity(coordinator, device, description)
-        for device in coordinator.devices
-        for description in DEVICE_SENSOR_DESCRIPTIONS
-    )
-    entities.extend(
-        NepViewerLastReportedSensorEntity(
-            coordinator, device, LAST_REPORTED_DESCRIPTION
+    @callback
+    def _async_add_new_entities() -> None:
+        """Add the entities of new sites, devices, and panels."""
+        # Hardware that was removed is added again if it comes back
+        known_identifiers.intersection_update(
+            identifier
+            for device_entry in (
+                *dr.async_entries_for_config_entry(device_registry, entry.entry_id),
+                *dr.async_child_entries_for_config_entry(
+                    device_registry, entry.entry_id
+                ),
+            )
+            for domain, identifier in device_entry.identifiers
+            if domain == DOMAIN
         )
-        for device in coordinator.devices
-    )
-    entities.extend(
-        NepViewerModuleSensorEntity(coordinator, device, module, description)
-        for device in coordinator.devices
-        for module in coordinator.data.device_modules.get(device.sn, {}).values()
-        for description in MODULE_SENSOR_DESCRIPTIONS
-    )
-    async_add_entities(entities)
+
+        entities: list[SensorEntity] = []
+        for site in coordinator.sites:
+            if site.sid in known_identifiers:
+                continue
+            known_identifiers.add(site.sid)
+            entities.extend(
+                NepViewerSiteSensorEntity(coordinator, site.sid, description)
+                for description in SITE_SENSOR_DESCRIPTIONS
+            )
+        for device in coordinator.devices:
+            if device.sn not in known_identifiers:
+                known_identifiers.add(device.sn)
+                entities.extend(
+                    NepViewerDeviceSensorEntity(coordinator, device, description)
+                    for description in DEVICE_SENSOR_DESCRIPTIONS
+                )
+                entities.append(
+                    NepViewerLastReportedSensorEntity(
+                        coordinator, device, LAST_REPORTED_DESCRIPTION
+                    )
+                )
+            for module in coordinator.data.device_modules.get(device.sn, {}).values():
+                if module.plc_sn in known_identifiers:
+                    continue
+                known_identifiers.add(module.plc_sn)
+                entities.extend(
+                    NepViewerModuleSensorEntity(
+                        coordinator, device, module, description
+                    )
+                    for description in MODULE_SENSOR_DESCRIPTIONS
+                )
+        async_add_entities(entities)
+
+    _async_add_new_entities()
+    entry.async_on_unload(coordinator.async_add_listener(_async_add_new_entities))
 
 
 class NepViewerSiteSensorEntity(NepViewerEntity, SensorEntity):
@@ -234,6 +264,15 @@ class NepViewerLastReportedSensorEntity(NepViewerEntity, SensorEntity):
         """Initialize the sensor."""
         super().__init__(coordinator, device.sn, description)
         self._device = device
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Return if the device is listed."""
+        return (
+            super().available
+            and self._identifier in self.coordinator.data.device_overviews
+        )
 
     @property
     @override

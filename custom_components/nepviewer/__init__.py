@@ -24,36 +24,24 @@ async def async_setup_entry(hass: HomeAssistant, entry: NepViewerConfigEntry) ->
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
-    # Parent devices must exist before via_device_id can refer to them
-    device_registry = dr.async_get(hass)
-    site_device_ids: dict[str, str] = {}
-    for site in coordinator.sites:
-        site_device = device_registry.async_get_or_create(
-            config_entry_id=entry.entry_id,
-            identifiers={(DOMAIN, site.sid)},
-            name=site.site_name,
-            entry_type=dr.DeviceEntryType.SERVICE,
-            manufacturer="NEP",
-        )
-        site_device_ids[site.sid] = site_device.id
-    for device in coordinator.devices:
-        device_registry.async_get_or_create(
-            config_entry_id=entry.entry_id,
-            identifiers={(DOMAIN, device.sn)},
-            name=device.alias or device.sn,
-            manufacturer="NEP",
-            model=device.model_name or None,
-            serial_number=device.sn,
-            sw_version=" / ".join(
-                filter(None, [device.cpu_version, device.wifi_version])
-            )
-            or None,
-            via_device_id=site_device_ids.get(device.sid),
-        )
-
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: NepViewerConfigEntry) -> None:
     """Unload a config entry."""
     await hass.config_entries.async_unload_platforms_or_raise(entry, PLATFORMS)
+
+
+async def async_remove_config_entry_device(
+    hass: HomeAssistant, entry: NepViewerConfigEntry, device_entry: dr.AnyDeviceEntry
+) -> bool:
+    """Allow removing a device that NEPViewer no longer reports."""
+    data = entry.runtime_data.data
+    current = {
+        *data.site_overviews,
+        *data.device_overviews,
+        *(plc_sn for modules in data.device_modules.values() for plc_sn in modules),
+    }
+    return device_entry.identifiers.isdisjoint(
+        (DOMAIN, identifier) for identifier in current
+    )

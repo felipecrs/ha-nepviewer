@@ -1,4 +1,10 @@
 {
   "sid": "test_sid",
-  "siteName": "Test Site"
+  "siteName": "Test Site",
+  "countryName": "Brazil",
+  "stateName": "São Paulo",
+  "city": "São Paulo",
+  "street": "Rua Teste, 123",
+  "userEmail": "test@example.com",
+  "installerEmail": "installer@example.com"
 }

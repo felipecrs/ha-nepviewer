@@ -84,6 +84,10 @@ To add new hardware to Home Assistant, reload the integration.
 
 ## Troubleshooting
 
+When you [report an issue](https://github.com/felipecrs/ha-nepviewer/issues), attach the diagnostics of the integration.
+To download them, go to **Settings** > **Devices & services** and select **NEPViewer**. Then, select the three dots ⋮ menu next to the entry, and select **Download diagnostics**.
+Passwords, email addresses, names, addresses, and serial numbers are removed from the file.
+
 <details>
 <summary>NEPViewer rejects the password</summary>
 

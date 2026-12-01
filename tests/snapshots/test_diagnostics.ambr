@@ -1,0 +1,63 @@
+# serializer version: 1
+# name: test_entry_diagnostics
+  dict({
+    'devices': list([
+      dict({
+        'device': dict({
+          'CPUVersion': '1.0',
+          'WIFIVersion': '2.0',
+          'alias': '**REDACTED**',
+          'modelName': 'Test Model',
+          'sid': 'test_sid',
+          'sn': '**REDACTED**',
+        }),
+        'modules': list([
+          dict({
+            'addr': 1,
+            'now': 750.0,
+            'plcSN': '**REDACTED**',
+            'todayPower': 2.5,
+            'totalPower': 50.0,
+          }),
+        ]),
+        'overview': dict({
+          'lastUpdateTime': 1795608000,
+          'production': dict({
+            'today': '5.0',
+            'total': '100.0',
+          }),
+          'totalNow': 1500.0,
+        }),
+      }),
+    ]),
+    'entry_data': dict({
+      'email': '**REDACTED**',
+      'password': '**REDACTED**',
+    }),
+    'sites': list([
+      dict({
+        'overview': dict({
+          'energy': dict({
+            'PVPanel': dict({
+              'power': 1500.0,
+            }),
+          }),
+          'statisticsProduction': dict({
+            'today': '5.0',
+            'total': '100.0',
+          }),
+        }),
+        'site': dict({
+          'city': '**REDACTED**',
+          'countryName': 'Brazil',
+          'installerEmail': '**REDACTED**',
+          'sid': 'test_sid',
+          'siteName': '**REDACTED**',
+          'stateName': '**REDACTED**',
+          'street': '**REDACTED**',
+          'userEmail': '**REDACTED**',
+        }),
+      }),
+    ]),
+  })
+# ---

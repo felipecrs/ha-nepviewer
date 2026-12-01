@@ -94,10 +94,12 @@ class NEPViewerConfigFlow(ConfigFlow, domain=DOMAIN):
             errors := await self._async_validate_input(user_input)
         ):
             self._abort_if_unique_id_mismatch()
+            title = reconfigure_entry.title
+            # Keep a title the user set, and follow the email otherwise
+            if title == reconfigure_entry.data[CONF_EMAIL]:
+                title = user_input[CONF_EMAIL]
             return self.async_update_reload_and_abort(
-                reconfigure_entry,
-                title=user_input[CONF_EMAIL],
-                data_updates=user_input,
+                reconfigure_entry, title=title, data_updates=user_input
             )
 
         return self.async_show_form(

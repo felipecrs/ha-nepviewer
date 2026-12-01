@@ -80,6 +80,8 @@ If you changed the email address or the password of your NEPViewer account, you 
 
 The credentials must belong to the same NEPViewer account. To use another account, add the integration again.
 
+If the name of the entry is still the old email address, it changes to the new one. A name you gave the entry yourself stays.
+
 ## Known limitations
 
 - The integration requires an internet connection, because it retrieves all data from the NEPViewer cloud.

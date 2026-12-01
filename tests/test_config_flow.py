@@ -1,6 +1,6 @@
 """Test the NEPViewer config flow."""
 
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import ANY, AsyncMock, MagicMock, patch
 
 from aionepviewer import AuthData, NepAuthError, NepConnectionError
 import pytest
@@ -117,12 +117,17 @@ async def test_reauth(
     assert result["step_id"] == "reauth_confirm"
     assert result["description_placeholders"]["email"] == USER_INPUT[CONF_EMAIL]
 
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], {CONF_PASSWORD: "new_password"}
-    )
+    with patch(
+        "custom_components.nepviewer.config_flow.NepViewer",
+        return_value=mock_nepviewer,
+    ) as mock_cls:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {CONF_PASSWORD: "new_password"}
+        )
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reauth_successful"
+    mock_cls.assert_called_once_with(ANY, USER_INPUT[CONF_EMAIL], "new_password")
     assert mock_config_entry.data == {
         CONF_EMAIL: USER_INPUT[CONF_EMAIL],
         CONF_PASSWORD: "new_password",
@@ -186,26 +191,41 @@ async def test_reauth_wrong_account(
     assert mock_config_entry.data == USER_INPUT
 
 
+@pytest.mark.parametrize(
+    ("title", "expected_title"),
+    [
+        pytest.param("test@example.com", "new@example.com", id="email_title"),
+        pytest.param("Roof", "Roof", id="custom_title"),
+    ],
+)
 async def test_reconfigure(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_nepviewer: MagicMock,
+    title: str,
+    expected_title: str,
 ) -> None:
     """Test that reconfiguration updates the credentials of the entry."""
     mock_config_entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(mock_config_entry, title=title)
 
     result = await mock_config_entry.start_reconfigure_flow(hass)
     assert result["type"] is FlowResultType.FORM
     assert result["step_id"] == "reconfigure"
 
     new_input = {CONF_EMAIL: "new@example.com", CONF_PASSWORD: "new_password"}
-    result = await hass.config_entries.flow.async_configure(
-        result["flow_id"], new_input
-    )
+    with patch(
+        "custom_components.nepviewer.config_flow.NepViewer",
+        return_value=mock_nepviewer,
+    ) as mock_cls:
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], new_input
+        )
 
     assert result["type"] is FlowResultType.ABORT
     assert result["reason"] == "reconfigure_successful"
-    assert mock_config_entry.title == new_input[CONF_EMAIL]
+    mock_cls.assert_called_once_with(ANY, "new@example.com", "new_password")
+    assert mock_config_entry.title == expected_title
     assert mock_config_entry.data == new_input
 
 

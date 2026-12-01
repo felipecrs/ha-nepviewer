@@ -18,7 +18,7 @@
           "password": "A senha da sua conta NEPViewer."
         },
         "description": "O NEPViewer recusou a senha da conta {email}. Digite a nova senha.",
-        "title": "A autenticação de {name} expirou"
+        "title": "Autenticação expirada para {name}"
       },
       "reconfigure": {
         "data": {

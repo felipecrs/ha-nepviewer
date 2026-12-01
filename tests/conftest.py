@@ -34,6 +34,7 @@ def mock_config_entry() -> MockConfigEntry:
     """Return a mock config entry."""
     return MockConfigEntry(
         domain=DOMAIN,
+        title="test@example.com",
         data={
             CONF_EMAIL: "test@example.com",
             CONF_PASSWORD: "test_password",

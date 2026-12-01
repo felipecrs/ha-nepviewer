@@ -1,0 +1,59 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Account is already configured"
+    },
+    "error": {
+      "cannot_connect": "Failed to connect",
+      "invalid_auth": "Invalid authentication",
+      "unknown": "Unexpected error"
+    },
+    "step": {
+      "user": {
+        "data": {
+          "email": "Email",
+          "password": "Password"
+        },
+        "data_description": {
+          "email": "The email address of your NEPViewer account.",
+          "password": "The password for your NEPViewer account."
+        }
+      }
+    }
+  },
+  "device": {
+    "panel": {
+      "name": "Panel {number}"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_power": {
+        "name": "Current power"
+      },
+      "energy_today": {
+        "name": "Energy today"
+      },
+      "energy_total": {
+        "name": "Lifetime energy"
+      },
+      "last_reported": {
+        "name": "Last reported"
+      }
+    }
+  },
+  "exceptions": {
+    "api_error": {
+      "message": "The NEPViewer API returned an unexpected response."
+    },
+    "auth_failed": {
+      "message": "Authentication with NEPViewer failed."
+    },
+    "cannot_connect": {
+      "message": "Could not connect to the NEPViewer API."
+    },
+    "session_rejected": {
+      "message": "NEPViewer ended the session because another app or device signed in to the same account."
+    }
+  }
+}

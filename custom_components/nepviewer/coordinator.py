@@ -36,6 +36,8 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 SCAN_INTERVAL = timedelta(minutes=5)
+# The number of sites and devices that NEPViewer returns per request
+PAGE_SIZE = 100
 
 # Inverters normally report every few minutes, but gaps of an hour are common.
 REPORT_TIMEOUT = timedelta(minutes=90)
@@ -191,8 +193,9 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                 via_device_id=site_device.id if site_device else None,
             )
 
-        # An empty list can be an API hiccup, not hardware that is gone
-        if not self.sites or not self.devices:
+        # An empty list can be an API hiccup, and a full one can continue on
+        # the next page, so neither proves that hardware is gone
+        if not 0 < len(self.sites) < PAGE_SIZE or not 0 < len(self.devices) < PAGE_SIZE:
             return
         current = {(DOMAIN, site.sid) for site in self.sites} | {
             (DOMAIN, device.sn) for device in self.devices

@@ -81,7 +81,7 @@ Sites, gateways, and microinverters that are no longer in your NEPViewer account
 - If only some of the devices of a site stop reporting, the values of the site still include their last values.
 - The integration only provides solar production data. Other data in NEPViewer, such as grid and battery power, is not available.
 - The integration can't control your devices or change settings in NEPViewer.
-- The integration retrieves up to 100 sites and up to 100 gateways and microinverters per account.
+- The integration retrieves up to 100 sites and up to 100 gateways and microinverters per account. When an account reaches either limit, the integration doesn't remove anything, because it can't tell whether hardware is gone or only beyond the limit.
 - A panel that NEPViewer no longer reports becomes unavailable, but isn't removed. If you removed the panel, delete it from its device page in Home Assistant: select the three dots ⋮ menu, and select **Delete**. The same works for a site, gateway, or microinverter that is no longer in your NEPViewer account.
 - If NEPViewer returns no sites or no gateways and microinverters at all, the integration doesn't remove anything, because that can be a temporary NEPViewer problem.
 

@@ -1,6 +1,6 @@
 """Test the NEPViewer integration setup."""
 
-from unittest.mock import MagicMock
+from unittest.mock import MagicMock, patch
 
 from aionepviewer import (
     Device,
@@ -323,6 +323,34 @@ async def test_hardware_kept_on_bad_refresh(
     for state in hass.states.async_all():
         assert state.state != STATE_UNAVAILABLE, state.entity_id
     assert "already exists" not in caplog.text
+    assert "Unexpected error" not in caplog.text
+
+
+@pytest.mark.freeze_time(LAST_REPORTED)
+async def test_hardware_kept_on_full_page(
+    hass: HomeAssistant,
+    device_registry: dr.DeviceRegistry,
+    mock_config_entry: MockConfigEntry,
+    mock_nepviewer: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test that nothing is removed when a list can continue on another page."""
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    mock_nepviewer.get_devices.return_value = [
+        Device({"sid": "test_sid", "sn": "NEW_SN"})
+    ]
+    with patch("custom_components.nepviewer.coordinator.PAGE_SIZE", 1):
+        await _async_update(hass, freezer)
+
+    assert device_registry.async_get_device_by_identifier(
+        (DOMAIN, "TEST_SN"), mock_config_entry.entry_id
+    )
+    assert device_registry.async_get_device_by_identifier(
+        (DOMAIN, "NEW_SN"), mock_config_entry.entry_id
+    )
 
 
 @pytest.mark.freeze_time(LAST_REPORTED)
@@ -340,6 +368,13 @@ async def test_remove_device(
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     client = await hass_ws_client(hass)
+
+    site = device_registry.async_get_device_by_identifier(
+        (DOMAIN, "test_sid"), mock_config_entry.entry_id
+    )
+    assert site is not None
+    response = await client.remove_device(site.id)
+    assert not response["success"]
 
     panel = device_registry.async_get_child_device_by_identifier(
         (DOMAIN, "TEST_SN_1"), mock_config_entry.entry_id

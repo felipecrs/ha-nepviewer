@@ -12,9 +12,11 @@ Follow the Home Assistant developer docs, and prefer what they recommend now ove
 - The [integration page structure](https://contributors.home-assistant.io/writing/reference/integration-page/) and the [documentation style guide](https://contributors.home-assistant.io/writing/reference/style/), for README.md
 - The [developer blog](https://contributors.home-assistant.io/blog/), for new APIs and deprecations
 
-## Keep docs durable
+## Docs
 
-README.md, AGENTS.md and code comments describe how things are and how to work, not how they got there. Leave out history (where code came from, what changed when), pending work, and versions that already live in a file, such as dependency pins and the minimum Home Assistant version in `hacs.json`. Those belong in commit messages, pull requests and release notes. Behavior users rely on, such as the polling interval and limits, stays in README.md.
+README.md is for users: the Marketplace shows it on the page of the integration. Put anything for contributors in CONTRIBUTING.md. Use GitHub alerts (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`), tables and `<details>` where they help a reader skim: both GitHub and the Marketplace render them.
+
+Docs and code comments describe how things are and how to work, not how they got there. Leave out history (where code came from, what changed when), pending work, and versions that already live in a file, such as dependency pins and the minimum Home Assistant version in `hacs.json`. Those belong in commit messages, pull requests and release notes. Behavior users rely on, such as the polling interval and limits, stays in README.md.
 
 ## Upstream fixes to aionepviewer
 
@@ -25,4 +27,4 @@ README.md, AGENTS.md and code comments describe how things are and how to work, 
 
 ## Checks
 
-Before committing, run the checks in the Development section of README.md.
+Before committing, run the checks in [CONTRIBUTING.md](CONTRIBUTING.md).

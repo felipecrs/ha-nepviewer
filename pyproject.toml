@@ -33,8 +33,7 @@ explicit_package_bases = true
 files = ["custom_components"]
 enable_error_code = ["deprecated", "explicit-override", "ignore-without-code", "redundant-self", "truthy-bool", "truthy-iterable"]
 
-# Home Assistant Core's ruff settings, without the entries for paths that
-# only exist in the core repository.
+# Based on Home Assistant Core's ruff settings.
 [tool.ruff]
 required-version = ">=0.17.5"
 

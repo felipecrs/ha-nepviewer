@@ -1,4 +1,20 @@
 {
   "sid": "test_sid",
-  "siteName": "Test Site"
+  "siteName": "Test Site",
+  "countryName": "Brazil",
+  "stateName": "São Paulo",
+  "city": "São Paulo",
+  "street": "Rua Teste, 123",
+  "userEmail": "test@example.com",
+  "installerEmail": "installer@example.com",
+  "distributorEmail": "distributor@example.com",
+  "thirdPartyOwnerEmail": "owner@example.com",
+  "sn": [
+    {
+      "sn": "test_sn",
+      "status": 0,
+      "now": 1500
+    }
+  ],
+  "logo": "https://example.com/logo.png"
 }

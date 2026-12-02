@@ -4,5 +4,11 @@
   "alias": "Test Device",
   "modelName": "Test Model",
   "CPUVersion": "1.0",
-  "WIFIVersion": "2.0"
+  "WIFIVersion": "2.0",
+  "siteName": "Test Site",
+  "stateName": "São Paulo",
+  "city": "São Paulo",
+  "street": "Rua Teste, 123",
+  "userEmail": "test@example.com",
+  "installerEmail": "installer@example.com"
 }

@@ -117,7 +117,6 @@ If the name of the entry is still the old email address, it changes to the new o
 
 ### Hardware changes
 
-- The integration retrieves up to 100 sites and up to 100 gateways and microinverters per account. When an account reaches either limit, the integration doesn't remove anything, because it can't tell whether hardware is gone or only beyond the limit.
 - If NEPViewer returns no sites or no gateways and microinverters at all, the integration doesn't remove anything, because that can be a temporary NEPViewer problem.
 - A panel that NEPViewer no longer reports becomes unavailable, but isn't removed. If you removed the panel, delete it from its device page in Home Assistant: select the three dots ⋮ menu, and select **Delete**. The same works for a site, gateway, or microinverter that is no longer in your NEPViewer account.
 

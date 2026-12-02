@@ -9,6 +9,6 @@
   "integration_type": "hub",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/felipecrs/ha-nepviewer/issues",
-  "requirements": ["aionepviewer==0.2.0"],
+  "requirements": ["aionepviewer==0.2.1"],
   "version": "1.0.0"
 }

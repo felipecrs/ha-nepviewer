@@ -14,6 +14,13 @@ It connects to [NEPViewer](https://nepviewer.com), the monitoring service from N
 
 You can see how much solar power your system produces right now, add its production to the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/), and compare your panels to spot one that produces less than the others.
 
+## Supported devices
+
+The integration works with the gateways and microinverters that report to NEPViewer, because it gets their data from the NEPViewer cloud instead of from the devices.
+It's known to work with the following devices:
+
+- **BDM-2250** microinverter with 4 panels, Wi-Fi firmware 3.01.25
+
 ## Prerequisites
 
 1. Create an account on [NEPViewer](https://nepviewer.com), if you don't have one yet.
@@ -66,6 +73,43 @@ You can use the **Energy today** and **Lifetime energy** sensors as solar produc
 
 > [!IMPORTANT]
 > A site, its gateways and microinverters, and its panels all report production of the same system. To avoid counting the same energy more than once, add only one of these levels to the Energy dashboard, and only one of the two sensors for each device. **Settings** > **Energy** suggests every energy sensor that isn't in the dashboard yet, so dismiss the ones you don't add.
+
+## Examples
+
+### Automation: Get notified when a microinverter stops reporting
+
+A microinverter that stops reporting can mean a power outage or a lost internet connection, and NEPViewer keeps showing its last values.
+Get a notification when its sensors become unavailable, unless the whole integration is unavailable, for example because NEPViewer itself is down.
+
+- **Trigger**: Entity: **Current power** of the microinverter changes to **Unavailable** for 5 minutes
+- **Condition**: Entity: **Last reported** of the microinverter is not **Unavailable**
+- **Action**: Notifications: **Send a persistent notification**
+
+<details>
+<summary>YAML example for a notification when a microinverter stops reporting</summary>
+
+```yaml
+alias: Notify when a microinverter stops reporting
+triggers:
+  - trigger: state
+    entity_id: sensor.microinverter_current_power
+    to: unavailable
+    for:
+      minutes: 5
+conditions:
+  - condition: not
+    conditions:
+      - condition: state
+        entity_id: sensor.microinverter_last_reported
+        state: unavailable
+actions:
+  - action: persistent_notification.create
+    data:
+      title: Microinverter stopped reporting
+      message: The microinverter stopped reporting to NEPViewer. Check its power and internet connection.
+```
+
+</details>
 
 ## Data updates
 

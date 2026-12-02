@@ -26,7 +26,7 @@ Docs and code comments describe how things are and how to work, not how they got
 [aionepviewer](https://github.com/felipecrs/aionepviewer) is the API client. When a fix or improvement belongs in the client (requests, paging, parsing, errors, models, new endpoints), make it there instead of working around it here:
 
 1. Fix it in aionepviewer and release it.
-2. Renovate opens a PR that bumps the `aionepviewer==` pin in `custom_components/nepviewer/manifest.json` and `pyproject.toml` and updates `uv.lock`. Use the new API in that PR. To bump it yourself, change both pins and run `uv lock` (CI fails on a stale `uv.lock`).
+2. Renovate opens a PR that bumps the `aionepviewer==` pin in `custom_components/nepviewer/manifest.json` and `pyproject.toml` and updates `uv.lock`. Use the new API in that PR by pushing new commits to its branch, and never amend Renovate's commit. Renovate then stops updating the branch, so a newer release needs a rebase from the PR's checkbox. To bump it yourself, change both pins and run `uv lock` (CI fails on a stale `uv.lock`).
 
 ## Checks
 

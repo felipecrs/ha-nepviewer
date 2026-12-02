@@ -1,6 +1,16 @@
 # ha-nepviewer
 
-A Home Assistant custom integration (domain `nepviewer`). Follow Home Assistant Core's code style and conventions.
+A Home Assistant custom integration (domain `nepviewer`), held to the same standards as an integration in Home Assistant Core.
+
+## Conventions
+
+Follow the Home Assistant developer docs, and prefer what they recommend now over older patterns, even ones already in this code:
+
+- [Code style](https://contributors.home-assistant.io/core/development/style/), [type hints](https://contributors.home-assistant.io/core/development/typing/) and [writing tests](https://contributors.home-assistant.io/core/development/tests/)
+- The [integration quality scale rules](https://contributors.home-assistant.io/core/quality-scale/rules/), as best practices: custom integrations have no tier
+- [Publishing a custom integration](https://contributors.home-assistant.io/marketplace/guides/integrations/) in the Marketplace
+- [Writing integration docs](https://contributors.home-assistant.io/writing/guides/integration/), for README.md
+- The [developer blog](https://contributors.home-assistant.io/blog/), for new APIs and deprecations
 
 ## Keep docs durable
 

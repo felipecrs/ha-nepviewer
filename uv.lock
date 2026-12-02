@@ -196,14 +196,14 @@ wheels = [
 
 [[package]]
 name = "aionepviewer"
-version = "0.2.0"
+version = "0.2.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "aiohttp" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/18/23/cedbbc34b59a8d762871e182b506c10ba6a06421deb2a80eed91a5596d93/aionepviewer-0.2.0.tar.gz", hash = "sha256:f49585be34390ac789bcdb75c7ca6aa811e58436ff48f237c00e27c7cc123731", size = 166610, upload-time = "2026-12-01T04:04:22.021Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/a2/cb/1df1f619f6e053f9184db26bafab780bdaac1b624032ab0a3973c9249d6a/aionepviewer-0.2.1.tar.gz", hash = "sha256:8f945076acf200ce44672e58f9860d8b98e651ceea0de22b114bfc115b88c92f", size = 167649, upload-time = "2026-12-02T04:39:08.571Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/95/da/6934724503adab8c31d9b1cd00462874b5953bb7909f94e3c4889dc183d8/aionepviewer-0.2.0-py3-none-any.whl", hash = "sha256:2c0d611be8e18ac69611984668ae58008b426a295345910c8ec235b6700f663a", size = 40257, upload-time = "2026-12-01T04:04:20.8Z" },
+    { url = "https://files.pythonhosted.org/packages/c3/f6/7f4bebc9b349f71c4b27488c2ab003392a53d20ae2dd7f46966c2b28a67d/aionepviewer-0.2.1-py3-none-any.whl", hash = "sha256:d85ea8ce20c02fa2e261047ec13058c44c70e0c87c449d7daa4e2b2a6939ed5d", size = 40600, upload-time = "2026-12-02T04:39:07.472Z" },
 ]
 
 [[package]]
@@ -1091,7 +1091,7 @@ dev = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "aionepviewer", specifier = "==0.2.0" },
+    { name = "aionepviewer", specifier = "==0.2.1" },
     { name = "mypy", specifier = "==2.4.1" },
     { name = "pytest-homeassistant", specifier = "==2026.12.0b0" },
     { name = "ruff", specifier = "==0.17.6" },

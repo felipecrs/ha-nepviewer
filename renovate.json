@@ -18,9 +18,8 @@
       "enabled": false
     },
     {
-      "description": "Bump by hand: pytest-homeassistant matches the minimum Home Assistant version in hacs.json, and aionepviewer is also pinned in manifest.json",
+      "description": "Bump by hand: pytest-homeassistant matches the minimum Home Assistant version in hacs.json",
       "matchPackageNames": [
-        "aionepviewer",
         "pytest-homeassistant"
       ],
       "enabled": false
@@ -56,6 +55,15 @@
         "action"
       ],
       "semanticCommitType": "ci"
+    },
+    {
+      "description": "aionepviewer is pinned in manifest.json and pyproject.toml, and both go into one PR. It's never automerged, so the PR can adopt the new API",
+      "matchPackageNames": [
+        "aionepviewer"
+      ],
+      "semanticCommitType": "build",
+      "semanticCommitScope": "deps",
+      "automerge": false
     }
   ]
 }

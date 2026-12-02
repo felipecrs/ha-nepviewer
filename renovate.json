@@ -17,6 +17,14 @@
       "enabled": false
     },
     {
+      "description": "Use the Python version of Home Assistant, and bump it by hand together with the Python floor",
+      "matchPackageNames": [
+        "python",
+        "mcr.microsoft.com/devcontainers/python"
+      ],
+      "enabled": false
+    },
+    {
       "description": "Bump by hand: pytest-homeassistant matches the minimum Home Assistant version in hacs.json, and aionepviewer is also pinned in manifest.json",
       "matchPackageNames": [
         "aionepviewer",

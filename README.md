@@ -40,6 +40,12 @@ Install the integration from the Marketplace. Once it's installed, Home Assistan
 
 ## Configuration
 
+To add the integration to your Home Assistant instance, use this My button:
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nepviewer)
+
+You can also add it manually:
+
 1. Go to **Settings** > **Devices & services**.
 2. In the bottom right corner, select **Add integration**.
 3. From the list, select **NEPViewer**.
@@ -76,13 +82,16 @@ You can use the **Energy today** and **Lifetime energy** sensors as solar produc
 
 ## Examples
 
+> [!TIP]
+> You don't need to edit YAML to use these examples. Copy a YAML snippet from this page, open the visual automation editor in Home Assistant, and press Ctrl+V (or Cmd+V on Mac). Home Assistant converts the pasted YAML into the visual editor format.
+
 ### Automation: Get notified when a microinverter stops reporting
 
 A microinverter that stops reporting can mean a power outage or a lost internet connection, and NEPViewer keeps showing its last values.
 Get a notification when its sensors become unavailable, unless the whole integration is unavailable, for example because NEPViewer itself is down.
 
-- **Trigger**: Entity: **Current power** of the microinverter changes to **Unavailable** for 5 minutes
-- **Condition**: Entity: **Last reported** of the microinverter is not **Unavailable**
+- **Trigger**: Entity: **State changed**: **Current power** of the microinverter changes to **Unavailable**, for at least 5 minutes
+- **Condition**: Building blocks: **Not**, with Entity: **State**: **Last reported** of the microinverter is **Unavailable**
 - **Action**: Notifications: **Send a persistent notification**
 
 <details>
@@ -103,7 +112,7 @@ conditions:
         entity_id: sensor.microinverter_last_reported
         state: unavailable
 actions:
-  - action: persistent_notification.create
+  - action: notify.persistent_notification
     data:
       title: Microinverter stopped reporting
       message: The microinverter stopped reporting to NEPViewer. Check its power and internet connection.

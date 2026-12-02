@@ -10,7 +10,7 @@
   },
   "packageRules": [
     {
-      "description": "Python follows Home Assistant: bump .python-version, the dev container and requires-python by hand, together with hacs.json",
+      "description": "Python follows Home Assistant: bump .python-version, the dev container, requires-python and the mypy python_version by hand, together with hacs.json",
       "matchPackageNames": [
         "python",
         "mcr.microsoft.com/devcontainers/python"

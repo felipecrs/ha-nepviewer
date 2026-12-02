@@ -57,7 +57,7 @@
       "semanticCommitType": "ci"
     },
     {
-      "description": "aionepviewer is pinned in manifest.json and pyproject.toml, and both go into one PR. Users get it only with a release, so it's never automerged",
+      "description": "aionepviewer is pinned in manifest.json and pyproject.toml, and both go into one PR. It's never automerged, so the PR can adopt the new API",
       "matchPackageNames": [
         "aionepviewer"
       ],

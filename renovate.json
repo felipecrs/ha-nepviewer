@@ -10,14 +10,7 @@
   },
   "packageRules": [
     {
-      "description": "Bump the Python floor by hand, together with hacs.json",
-      "matchDepTypes": [
-        "requires-python"
-      ],
-      "enabled": false
-    },
-    {
-      "description": "Use the Python version of Home Assistant, and bump it by hand together with the Python floor",
+      "description": "Python follows Home Assistant: bump .python-version, the dev container and requires-python by hand, together with hacs.json",
       "matchPackageNames": [
         "python",
         "mcr.microsoft.com/devcontainers/python"

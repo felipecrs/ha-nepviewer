@@ -65,7 +65,7 @@ Install the integration from the Marketplace. Once it's installed, Home Assistan
 You can use the **Energy today** and **Lifetime energy** sensors as solar production in the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/).
 
 > [!IMPORTANT]
-> A site, its gateways and microinverters, and its panels all report production of the same system. To avoid counting the same energy more than once, add only one of these levels to the Energy dashboard, and only one of the two sensors for each device.
+> A site, its gateways and microinverters, and its panels all report production of the same system. To avoid counting the same energy more than once, add only one of these levels to the Energy dashboard, and only one of the two sensors for each device. **Settings** > **Energy** suggests every energy sensor that isn't in the dashboard yet, so dismiss the ones you don't add.
 
 ## Data updates
 

@@ -8,7 +8,7 @@ Use case: See how much solar power your system produces, add its production to t
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
-This integration needs Home Assistant 2026.12 or later. Install it from the Marketplace:
+Install the integration from the Marketplace:
 
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=felipecrs&repository=ha-nepviewer&category=integration)
 
@@ -221,6 +221,12 @@ uv run pytest
 uv run ruff check
 uv run ruff format --check
 uv run mypy
+```
+
+To validate the integration with [hassfest](https://github.com/home-assistant/actions#hassfest), the same check that CI runs:
+
+```shell
+docker run --rm -v "$PWD":/github/workspace ghcr.io/home-assistant/hassfest
 ```
 
 To run the tests in the dev container from a terminal, with the [Dev Container CLI](https://github.com/devcontainers/cli):

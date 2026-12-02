@@ -21,8 +21,9 @@ from aionepviewer import (
 )
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
     UpdateFailed,
@@ -35,6 +36,8 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 SCAN_INTERVAL = timedelta(minutes=5)
+# The number of sites and devices that NEPViewer returns per request
+PAGE_SIZE = 100
 
 # Inverters normally report every few minutes, but gaps of an hour are common.
 REPORT_TIMEOUT = timedelta(minutes=90)
@@ -103,17 +106,12 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
         self._not_reporting: set[str] = set()
 
     @override
-    async def _async_setup(self) -> None:
-        """Fetch the initial site and device lists (called once on first refresh)."""
-        with _translate_errors():
-            self.sites = await self._client.get_sites()
-            self.devices = await self._client.get_devices()
-
-    @override
     async def _async_update_data(self) -> NepViewerData:
-        """Fetch current overview data for all sites and devices."""
+        """Fetch the sites and devices, and their current overview data."""
         with _translate_errors():
-            for site in self.sites:
+            sites = await self._client.get_sites()
+            devices = await self._client.get_devices()
+            for site in sites:
                 if site.sid in self._time_zones:
                     continue
                 try:
@@ -127,21 +125,25 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
 
             site_overviews = {
                 site.sid: await self._client.get_site_overview(site.sid)
-                for site in self.sites
+                for site in sites
             }
             device_overviews = {
                 device.sn: await self._client.get_device_statistics_overview(device.sn)
-                for device in self.devices
+                for device in devices
             }
             device_modules: dict[str, dict[str, Module]] = {}
-            for site in self.sites:
+            for site in sites:
                 modules_data = await self._client.get_site_modules(site.sid)
                 for device_entry in modules_data.devices:
                     device_modules[device_entry.sn] = {
                         module.plc_sn: module for module in device_entry.modules
                     }
 
-        for device in self.devices:
+        self.sites = sites
+        self.devices = devices
+        self._async_update_device_registry()
+
+        for device in devices:
             reporting = self._is_reporting(device, device_overviews[device.sn])
             if not reporting and device.sn not in self._not_reporting:
                 _LOGGER.info(
@@ -159,6 +161,53 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
             device_overviews=device_overviews,
             device_modules=device_modules,
         )
+
+    @callback
+    def _async_update_device_registry(self) -> None:
+        """Add the sites and devices to the device registry, and remove stale ones."""
+        device_registry = dr.async_get(self.hass)
+        entry_id = self.config_entry.entry_id
+        # Parent devices must exist before via_device_id can refer to them
+        for site in self.sites:
+            device_registry.async_get_or_create(
+                config_entry_id=entry_id,
+                identifiers={(DOMAIN, site.sid)},
+                name=site.site_name,
+                entry_type=dr.DeviceEntryType.SERVICE,
+                manufacturer="NEP",
+            )
+        for device in self.devices:
+            site_device = device_registry.async_get_device_by_identifier(
+                (DOMAIN, device.sid), entry_id
+            )
+            device_registry.async_get_or_create(
+                config_entry_id=entry_id,
+                identifiers={(DOMAIN, device.sn)},
+                name=device.alias or device.sn,
+                manufacturer="NEP",
+                model=device.model_name or None,
+                serial_number=device.sn,
+                sw_version=" / ".join(
+                    filter(None, [device.cpu_version, device.wifi_version])
+                )
+                or None,
+                via_device_id=site_device.id if site_device else None,
+            )
+
+        # An empty list can be an API hiccup, and a full one can continue on
+        # the next page, so neither proves that hardware is gone
+        if not 0 < len(self.sites) < PAGE_SIZE or not 0 < len(self.devices) < PAGE_SIZE:
+            return
+        current = {(DOMAIN, site.sid) for site in self.sites} | {
+            (DOMAIN, device.sn) for device in self.devices
+        }
+        for device_entry in dr.async_entries_for_config_entry(
+            device_registry, entry_id
+        ):
+            if device_entry.identifiers.isdisjoint(current):
+                _LOGGER.debug("Removing %s, gone from NEPViewer", device_entry.name)
+                # Its panels are removed with it
+                device_registry.async_remove_device(device_entry.id)
 
     def _last_reported(
         self, device: Device, overview: DeviceStatisticsOverview
@@ -180,10 +229,15 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
         return self._last_reported(device, self.data.device_overviews[device.sn])
 
     def is_device_reporting(self, device: Device) -> bool:
-        """Return if the values of the device are recent enough to be trusted."""
-        return device.sn not in self._not_reporting
+        """Return if the device is listed and its values are recent enough to be trusted."""
+        return (
+            device.sn in self.data.device_overviews
+            and device.sn not in self._not_reporting
+        )
 
     def is_site_reporting(self, sid: str) -> bool:
-        """Return if any device of the site is reporting."""
+        """Return if the site is listed and any of its devices is reporting."""
         devices = [device for device in self.devices if device.sid == sid]
-        return not devices or any(map(self.is_device_reporting, devices))
+        return sid in self.data.site_overviews and (
+            not devices or any(map(self.is_device_reporting, devices))
+        )

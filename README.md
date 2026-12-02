@@ -67,8 +67,9 @@ NEPViewer keeps returning the last values of a device that stopped reporting, fo
 The integration marks a gateway or microinverter and its panels as unavailable when the device hasn't reported for 90 minutes, or for 24 hours if its last reported power was 0 W, as is normal at night.
 A site becomes unavailable when all its gateways and microinverters are unavailable.
 
-The lists of sites, gateways, and microinverters are only retrieved when the integration is set up, and panels are only added at that time.
-To add new hardware to Home Assistant, reload the integration.
+At every update, the integration also retrieves the sites, gateways, and microinverters in your NEPViewer account.
+New sites, gateways, microinverters, and panels are added to Home Assistant automatically.
+Sites, gateways, and microinverters that are no longer in your NEPViewer account are removed from Home Assistant, together with their panels and sensors.
 
 ## Reconfiguration
 
@@ -92,7 +93,9 @@ If the name of the entry is still the old email address, it changes to the new o
 - If only some of the devices of a site stop reporting, the values of the site still include their last values.
 - The integration only provides solar production data. Other data in NEPViewer, such as grid and battery power, is not available.
 - The integration can't control your devices or change settings in NEPViewer.
-- The integration retrieves up to 100 sites and up to 100 gateways and microinverters per account.
+- The integration retrieves up to 100 sites and up to 100 gateways and microinverters per account. When an account reaches either limit, the integration doesn't remove anything, because it can't tell whether hardware is gone or only beyond the limit.
+- A panel that NEPViewer no longer reports becomes unavailable, but isn't removed. If you removed the panel, delete it from its device page in Home Assistant: select the three dots ⋮ menu, and select **Delete**. The same works for a site, gateway, or microinverter that is no longer in your NEPViewer account.
+- If NEPViewer returns no sites or no gateways and microinverters at all, the integration doesn't remove anything, because that can be a temporary NEPViewer problem.
 
 ## Troubleshooting
 
@@ -190,13 +193,13 @@ You added a site, gateway, microinverter, or panel to your NEPViewer account, bu
 
 #### Description
 
-New hardware is only added when the integration is set up.
+The integration adds new hardware at the next update, up to 5 minutes after it shows up in your NEPViewer account.
+A panel is added when NEPViewer reports data for it.
 
 #### Resolution
 
 1. Check that the hardware shows up in your NEPViewer account, then sign out of NEPViewer.
-2. Go to **Settings** > **Devices & services** and select **NEPViewer**.
-3. Select the three dots ⋮ menu next to the entry, and select **Reload**.
+2. Wait up to 5 minutes for the next update.
 
 </details>
 

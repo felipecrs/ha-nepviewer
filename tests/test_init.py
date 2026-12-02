@@ -1,6 +1,6 @@
 """Test the NEPViewer integration setup."""
 
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 from aionepviewer import (
     Device,
@@ -324,41 +324,6 @@ async def test_hardware_kept_on_bad_refresh(
         assert state.state != STATE_UNAVAILABLE, state.entity_id
     assert "already exists" not in caplog.text
     assert "Unexpected error" not in caplog.text
-
-
-@pytest.mark.freeze_time(LAST_REPORTED)
-@pytest.mark.parametrize(
-    ("sids", "sns"),
-    [
-        pytest.param(["new_sid", "other_sid"], ["NEW_SN"], id="full_sites"),
-        pytest.param(["new_sid"], ["NEW_SN", "OTHER_SN"], id="full_devices"),
-    ],
-)
-async def test_hardware_kept_on_full_page(
-    hass: HomeAssistant,
-    device_registry: dr.DeviceRegistry,
-    mock_config_entry: MockConfigEntry,
-    mock_nepviewer: MagicMock,
-    freezer: FrozenDateTimeFactory,
-    sids: list[str],
-    sns: list[str],
-) -> None:
-    """Test that nothing is removed when a list can continue on another page."""
-    mock_config_entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(mock_config_entry.entry_id)
-    await hass.async_block_till_done()
-
-    mock_nepviewer.get_sites.return_value = [Site({"sid": sid}) for sid in sids]
-    mock_nepviewer.get_devices.return_value = [
-        Device({"sid": "new_sid", "sn": sn}) for sn in sns
-    ]
-    with patch("custom_components.nepviewer.coordinator.PAGE_SIZE", 2):
-        await _async_update(hass, freezer)
-
-    for identifier in ("test_sid", "TEST_SN", *sids, *sns):
-        assert device_registry.async_get_device_by_identifier(
-            (DOMAIN, identifier), mock_config_entry.entry_id
-        ), identifier
 
 
 @pytest.mark.freeze_time(LAST_REPORTED)

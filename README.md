@@ -14,6 +14,13 @@ It connects to [NEPViewer](https://nepviewer.com), the monitoring service from N
 
 You can see how much solar power your system produces right now, add its production to the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/), and compare your panels to spot one that produces less than the others.
 
+## Supported devices
+
+The integration works with the gateways and microinverters that report to NEPViewer, because it gets their data from the NEPViewer cloud instead of from the devices.
+It's known to work with the following devices:
+
+- **BDM-2250** microinverter with 4 panels, Wi-Fi firmware 3.01.25
+
 ## Prerequisites
 
 1. Create an account on [NEPViewer](https://nepviewer.com), if you don't have one yet.
@@ -32,6 +39,12 @@ Install the integration from the Marketplace. Once it's installed, Home Assistan
 <!-- ha-marketplace:exclude-end -->
 
 ## Configuration
+
+To add the integration to your Home Assistant instance, use this My button:
+
+[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nepviewer)
+
+You can also add it manually:
 
 1. Go to **Settings** > **Devices & services**.
 2. In the bottom right corner, select **Add integration**.
@@ -65,7 +78,47 @@ Install the integration from the Marketplace. Once it's installed, Home Assistan
 You can use the **Energy today** and **Lifetime energy** sensors as solar production in the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/).
 
 > [!IMPORTANT]
-> A site, its gateways and microinverters, and its panels all report production of the same system. To avoid counting the same energy more than once, add only one of these levels to the Energy dashboard, and only one of the two sensors for each device.
+> A site, its gateways and microinverters, and its panels all report production of the same system. To avoid counting the same energy more than once, add only one of these levels to the Energy dashboard, and only one of the two sensors for each device. **Settings** > **Energy** suggests every energy sensor that isn't in the dashboard yet, so dismiss the ones you don't add.
+
+## Examples
+
+> [!TIP]
+> You don't need to edit YAML to use these examples. Copy a YAML snippet from this page, open the visual automation editor in Home Assistant, and press Ctrl+V (or Cmd+V on Mac). Home Assistant converts the pasted YAML into the visual editor format.
+
+### Automation: Get notified when a microinverter stops reporting
+
+A microinverter that stops reporting can mean a power outage or a lost internet connection, and NEPViewer keeps showing its last values.
+Get a notification when its sensors become unavailable, unless the whole integration is unavailable, for example because NEPViewer itself is down.
+
+- **Trigger**: Entity: **State changed**: **Current power** of the microinverter changes to **Unavailable**, for at least 5 minutes
+- **Condition**: Building blocks: **Not**, with Entity: **State**: **Last reported** of the microinverter is **Unavailable**
+- **Action**: Notifications: **Send a persistent notification**
+
+<details>
+<summary>YAML example for a notification when a microinverter stops reporting</summary>
+
+```yaml
+alias: Notify when a microinverter stops reporting
+triggers:
+  - trigger: state
+    entity_id: sensor.microinverter_current_power
+    to: unavailable
+    for:
+      minutes: 5
+conditions:
+  - condition: not
+    conditions:
+      - condition: state
+        entity_id: sensor.microinverter_last_reported
+        state: unavailable
+actions:
+  - action: notify.persistent_notification
+    data:
+      title: Microinverter stopped reporting
+      message: The microinverter stopped reporting to NEPViewer. Check its power and internet connection.
+```
+
+</details>
 
 ## Data updates
 
@@ -117,7 +170,6 @@ If the name of the entry is still the old email address, it changes to the new o
 
 ### Hardware changes
 
-- The integration retrieves up to 100 sites and up to 100 gateways and microinverters per account. When an account reaches either limit, the integration doesn't remove anything, because it can't tell whether hardware is gone or only beyond the limit.
 - If NEPViewer returns no sites or no gateways and microinverters at all, the integration doesn't remove anything, because that can be a temporary NEPViewer problem.
 - A panel that NEPViewer no longer reports becomes unavailable, but isn't removed. If you removed the panel, delete it from its device page in Home Assistant: select the three dots ⋮ menu, and select **Delete**. The same works for a site, gateway, or microinverter that is no longer in your NEPViewer account.
 

@@ -9,18 +9,10 @@
 
 # NEPViewer for Home Assistant
 
-The **NEPViewer** integration lets you monitor the solar microinverter system from [NEP (Northern Electric Power)](https://northernep.com) in Home Assistant.
+The **NEPViewer** integration lets you monitor your solar microinverter system from [NEP (Northern Electric Power)](https://northernep.com) in Home Assistant.
 It connects to [NEPViewer](https://nepviewer.com), the monitoring service from NEP, and uses the data of the sites and devices in your NEPViewer account.
 
 You can see how much solar power your system produces right now, add its production to the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/), and compare your panels to spot one that produces less than the others.
-
-<!-- ha-marketplace:exclude-start -->
-## Installation
-
-Install the integration from the Marketplace. Once it's installed, Home Assistant starts the setup.
-
-[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=felipecrs&repository=ha-nepviewer&category=integration)
-<!-- ha-marketplace:exclude-end -->
 
 ## Prerequisites
 
@@ -30,6 +22,14 @@ Install the integration from the Marketplace. Once it's installed, Home Assistan
 
 > [!IMPORTANT]
 > NEPViewer allows only one active session per account. Avoid using the same account in other places while Home Assistant is using it. For details, refer to [Known limitations](#known-limitations).
+
+<!-- ha-marketplace:exclude-start -->
+## Installation
+
+Install the integration from the Marketplace. Once it's installed, Home Assistant starts the setup.
+
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=felipecrs&repository=ha-nepviewer&category=integration)
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
@@ -64,7 +64,7 @@ Install the integration from the Marketplace. Once it's installed, Home Assistan
 
 You can use the **Energy today** and **Lifetime energy** sensors as solar production in the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/).
 
-> [!TIP]
+> [!IMPORTANT]
 > A site, its gateways and microinverters, and its panels all report production of the same system. To avoid counting the same energy more than once, add only one of these levels to the Energy dashboard, and only one of the two sensors for each device.
 
 ## Data updates
@@ -98,21 +98,24 @@ If the name of the entry is still the old email address, it changes to the new o
 
 ## Known limitations
 
-### Connection and sessions
+### Connection
 
 - The integration requires an internet connection, because it retrieves all data from the NEPViewer cloud.
 - NEPViewer allows only one active session per account. If you sign in with the same account in another place, such as the NEPViewer website or mobile app, the session of Home Assistant ends. At the next update, Home Assistant signs in again, which ends your session in the other place. If the other place signs in again at the same moment, the sensors are unavailable until the following update.
 
-### Data
+### Features
 
 - The integration only provides solar production data. Other data in NEPViewer, such as grid and battery power, is not available.
 - The integration can't control your devices or change settings in NEPViewer.
 - Panels don't have a **Lifetime energy** sensor. NEPViewer splits the lifetime energy of a gateway or microinverter across its panels by each panel's share of the energy produced today, so the value of a panel rises and falls during the day and isn't a meter reading.
+
+### Reported values
+
 - If the last power that a device reported in the evening isn't 0 W, the device becomes unavailable 90 minutes later, until NEPViewer resets the power at midnight.
 - If a device stops reporting and the day ends, NEPViewer resets its power to 0 W. The device then shows 0 W until it hasn't reported for 24 hours.
 - If only some of the devices of a site stop reporting, the values of the site still include their last values.
 
-### Devices
+### Hardware changes
 
 - The integration retrieves up to 100 sites and up to 100 gateways and microinverters per account. When an account reaches either limit, the integration doesn't remove anything, because it can't tell whether hardware is gone or only beyond the limit.
 - If NEPViewer returns no sites or no gateways and microinverters at all, the integration doesn't remove anything, because that can be a temporary NEPViewer problem.
@@ -127,14 +130,20 @@ To download them, go to **Settings** > **Devices & services** and select **NEPVi
 > Passwords, email addresses, names, addresses, and serial numbers are removed from the diagnostics file.
 
 <details>
-<summary>All sensors are unavailable after you changed your NEPViewer password</summary>
+<summary>NEPViewer rejects the password</summary>
+
+### Symptom: All sensors are unavailable after you changed your NEPViewer password
 
 All sensors of the integration are unavailable and don't update anymore.
 **Settings** > **Devices & services** shows that the integration needs to be reauthenticated.
 The logs can show the message "Authentication with NEPViewer failed."
 
+#### Description
+
 NEPViewer rejected the password that Home Assistant uses, for example because you changed your password.
-The integration stops updating until you enter the new password:
+The integration stops updating until you enter the new password.
+
+#### Resolution
 
 1. Go to **Settings** > **Devices & services**.
 2. On the **NEPViewer** entry that needs attention, select **Reconfigure**.
@@ -145,9 +154,17 @@ If you also changed the email address of your account, use [Reconfiguration](#re
 </details>
 
 <details>
-<summary>"Invalid authentication" when you set up the integration</summary>
+<summary>Invalid authentication</summary>
+
+### Symptom: "Invalid authentication"
+
+When you set up the integration, the form shows the message "Invalid authentication".
+
+#### Description
 
 NEPViewer rejected the email address or the password.
+
+#### Resolution
 
 1. Check that you can sign in to [NEPViewer](https://nepviewer.com) with the same email address and password.
 2. Sign out of NEPViewer again.
@@ -156,13 +173,19 @@ NEPViewer rejected the email address or the password.
 </details>
 
 <details>
-<summary>"Failed to connect" or "Could not connect to the NEPViewer API"</summary>
+<summary>Failed to connect</summary>
+
+### Symptom: "Failed to connect" or "Could not connect to the NEPViewer API"
 
 When you set up the integration, the form shows the message "Failed to connect".
 Or, all sensors are unavailable.
 After a restart, the integration can also show the message "Could not connect to the NEPViewer API." while it retries the setup.
 
+#### Description
+
 Home Assistant can't reach the NEPViewer cloud.
+
+#### Resolution
 
 1. Check the internet connection of Home Assistant.
 2. Check that the [NEPViewer](https://nepviewer.com) website is available.
@@ -171,10 +194,16 @@ Home Assistant can't reach the NEPViewer cloud.
 </details>
 
 <details>
-<summary>A gateway or microinverter is unavailable, but <b>Last reported</b> is available</summary>
+<summary>A microinverter is unavailable</summary>
+
+### Symptom: A gateway or microinverter is unavailable, but **Last reported** is available
+
+#### Description
 
 The device stopped sending data to NEPViewer, for example because of a power outage or a problem with its internet connection.
 The NEPViewer website can still show the device as online.
+
+#### Resolution
 
 1. Check the power and the internet connection of the device.
 2. Wait for the device to report again. The sensors become available at the next update.
@@ -184,9 +213,16 @@ The NEPViewer website can still show the device as online.
 <details>
 <summary>New hardware is missing in Home Assistant</summary>
 
+### Symptom: New hardware is missing in Home Assistant
+
 You added a site, gateway, microinverter, or panel to your NEPViewer account, but it doesn't show up in Home Assistant.
+
+#### Description
+
 The integration adds new hardware at the next update, up to 5 minutes after it shows up in your NEPViewer account.
 A panel is added when NEPViewer reports data for it.
+
+#### Resolution
 
 1. Check that the hardware shows up in your NEPViewer account, then sign out of NEPViewer.
 2. Wait up to 5 minutes for the next update.

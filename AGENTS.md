@@ -14,7 +14,10 @@ Follow the Home Assistant developer docs, and prefer what they recommend now ove
 
 ## Docs
 
-README.md is for users: the Marketplace shows it on the page of the integration. Put anything for contributors in CONTRIBUTING.md. Use GitHub alerts (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`), tables and `<details>` where they help a reader skim: both GitHub and the Marketplace render them.
+README.md is for users: the Marketplace shows it on the page of the integration. Put anything for contributors in CONTRIBUTING.md.
+
+- Use GitHub alerts (`> [!NOTE]`, `> [!TIP]`, `> [!IMPORTANT]`, `> [!WARNING]`) and tables where they help a reader skim, even though the style guide says to avoid tables. Both GitHub and the Marketplace render them. Keep each alert to one paragraph: the Marketplace joins paragraphs and drops lists inside an alert.
+- Wrap parts that only make sense on GitHub, like the logo and the install badge, in `<!-- ha-marketplace:exclude-start -->` and `<!-- ha-marketplace:exclude-end -->`.
 
 Docs and code comments describe how things are and how to work, not how they got there. Leave out history (where code came from, what changed when), pending work, and versions that already live in a file, such as dependency pins and the minimum Home Assistant version in `hacs.json`. Those belong in commit messages, pull requests and release notes. Behavior users rely on, such as the polling interval and limits, stays in README.md.
 

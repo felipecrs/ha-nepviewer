@@ -8,12 +8,20 @@ from typing import override
 from aionepviewer import Device, DeviceStatisticsOverview, Module, SiteOverview
 
 from homeassistant.components.sensor import (
+    UNIT_CONVERTERS,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
+from homeassistant.const import (
+    EntityCategory,
+    UnitOfElectricPotential,
+    UnitOfEnergy,
+    UnitOfFrequency,
+    UnitOfPower,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import ChildDeviceInfo
@@ -32,6 +40,13 @@ class NepViewerSensorEntityDescription[_DataT](SensorEntityDescription):
     """Describes a NEPViewer sensor."""
 
     value_fn: Callable[[_DataT], float]
+
+
+@dataclass(frozen=True, kw_only=True)
+class NepViewerParameterSensorEntityDescription(SensorEntityDescription):
+    """Describes a NEPViewer sensor for a parameter that a device reports."""
+
+    parameter: str
 
 
 def _watts(value: float, unit: str) -> float:
@@ -117,6 +132,39 @@ LAST_REPORTED_DESCRIPTION = SensorEntityDescription(
     entity_category=EntityCategory.DIAGNOSTIC,
 )
 
+PARAMETER_SENSOR_DESCRIPTIONS: tuple[NepViewerParameterSensorEntityDescription, ...] = (
+    NepViewerParameterSensorEntityDescription(
+        key="ac_voltage",
+        translation_key="ac_voltage",
+        parameter="AC Voltage",
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_registry_enabled_default=False,
+    ),
+    NepViewerParameterSensorEntityDescription(
+        key="ac_frequency",
+        translation_key="ac_frequency",
+        parameter="AC Frequency",
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        device_class=SensorDeviceClass.FREQUENCY,
+        state_class=SensorStateClass.MEASUREMENT,
+        # NEPViewer reports tenths of a hertz
+        suggested_display_precision=1,
+        entity_registry_enabled_default=False,
+    ),
+    NepViewerParameterSensorEntityDescription(
+        key="temperature",
+        translation_key="temperature",
+        parameter="Temperature",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+    ),
+)
+
 MODULE_SENSOR_DESCRIPTIONS: tuple[NepViewerSensorEntityDescription[Module], ...] = (
     NepViewerSensorEntityDescription(
         key="current_power",
@@ -183,6 +231,14 @@ async def async_setup_entry(
                     NepViewerLastReportedSensorEntity(
                         coordinator, device, LAST_REPORTED_DESCRIPTION
                     )
+                )
+                parameters = {
+                    parameter.name for parameter in coordinator.parameters[device.sn]
+                }
+                entities.extend(
+                    NepViewerParameterSensorEntity(coordinator, device.sn, description)
+                    for description in PARAMETER_SENSOR_DESCRIPTIONS
+                    if description.parameter in parameters
                 )
             for module in coordinator.data.device_modules.get(device.sn, {}).values():
                 if module.plc_sn in known_identifiers:
@@ -280,6 +336,35 @@ class NepViewerLastReportedSensorEntity(NepViewerEntity, SensorEntity):
     def native_value(self) -> datetime | None:
         """Return when the device last reported."""
         return self.coordinator.last_reported(self._device)
+
+
+class NepViewerParameterSensorEntity(NepViewerEntity, SensorEntity):
+    """A sensor for a parameter that a gateway or microinverter reports."""
+
+    entity_description: NepViewerParameterSensorEntityDescription
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Return if the device reported the parameter recently."""
+        return (
+            super().available
+            and self.entity_description.parameter
+            in self.coordinator.data.device_readings.get(self._identifier, {})
+        )
+
+    @property
+    @override
+    def native_value(self) -> float:
+        """Return the last value, converted from the unit NEPViewer reports."""
+        reading = self.coordinator.data.device_readings[self._identifier][
+            self.entity_description.parameter
+        ]
+        return UNIT_CONVERTERS[self.entity_description.device_class].convert(
+            reading.value,
+            reading.unit,
+            self.entity_description.native_unit_of_measurement,
+        )
 
 
 class NepViewerModuleSensorEntity(NepViewerEntity, SensorEntity):

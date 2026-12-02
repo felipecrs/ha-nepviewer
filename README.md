@@ -74,6 +74,12 @@ You can also add it manually:
 | **Energy today** | The solar energy produced today, in kilowatt-hours (kWh). | ✓ | ✓ | ✓ |
 | **Lifetime energy** | The total solar energy produced so far, in kilowatt-hours (kWh). | ✓ | ✓ | |
 | **Last reported** | When the device last sent data to NEPViewer. It stays available when the device stops reporting. | | ✓ | |
+| **AC voltage** | The AC voltage that the device last measured, in volts (V). | | ✓ | |
+| **AC frequency** | The AC frequency that the device last measured, in hertz (Hz). | | ✓ | |
+| **Temperature** | The temperature of the device, in degrees Celsius (°C). | | ✓ | |
+
+> [!NOTE]
+> The **AC voltage**, **AC frequency**, and **Temperature** sensors are disabled by default. A device only has the ones that it reports to NEPViewer. To use them, [enable them](https://www.home-assistant.io/common-tasks/general/#enabling-or-disabling-entities).
 
 You can use the **Energy today** and **Lifetime energy** sensors as solar production in the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/).
 
@@ -136,6 +142,8 @@ So the integration marks devices as unavailable when they stop reporting:
 | **Gateway or microinverter**, and its panels | The device hasn't reported for 90 minutes, or for 24 hours if its last reported power was 0 W, as is normal at night. |
 | **Site** | All its gateways and microinverters are unavailable. |
 
+The **AC voltage**, **AC frequency**, and **Temperature** sensors are unavailable when the device hasn't reported them for 90 minutes, even if its last reported power was 0 W. At night, they are unavailable from 90 minutes after the device stops producing until it reports again in the morning.
+
 ## Reconfiguration
 
 If you changed the email address or the password of your NEPViewer account, you can update the integration without removing it:
@@ -158,7 +166,7 @@ If the name of the entry is still the old email address, it changes to the new o
 
 ### Features
 
-- The integration only provides solar production data. Other data in NEPViewer, such as grid and battery power, is not available.
+- Besides solar production, the integration only provides the AC voltage, AC frequency, and temperature that gateways and microinverters report. Other data in NEPViewer, such as grid and battery power, is not available.
 - The integration can't control your devices or change settings in NEPViewer.
 - Panels don't have a **Lifetime energy** sensor. NEPViewer splits the lifetime energy of a gateway or microinverter across its panels by each panel's share of the energy produced today, so the value of a panel rises and falls during the day and isn't a meter reading.
 

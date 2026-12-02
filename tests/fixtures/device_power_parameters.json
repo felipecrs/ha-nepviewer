@@ -1,0 +1,8 @@
+{
+  "list": [
+    { "name": "Production", "unit": "W" },
+    { "name": "AC Voltage", "unit": "V" },
+    { "name": "AC Frequency", "unit": "Hz" },
+    { "name": "Temperature", "unit": "°C" }
+  ]
+}

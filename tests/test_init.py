@@ -50,7 +50,9 @@ async def test_load_unload_entry(
     assert mock_config_entry.state is ConfigEntryState.NOT_LOADED
 
 
-@pytest.mark.parametrize("method", ["get_sites", "get_site_overview"])
+@pytest.mark.parametrize(
+    "method", ["get_sites", "get_site_overview", "get_device_power_parameters"]
+)
 @pytest.mark.parametrize(
     ("side_effect", "expected_state"),
     [

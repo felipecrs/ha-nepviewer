@@ -50,6 +50,12 @@
   },
   "entity": {
     "sensor": {
+      "ac_frequency": {
+        "name": "AC frequency"
+      },
+      "ac_voltage": {
+        "name": "AC voltage"
+      },
       "current_power": {
         "name": "Current power"
       },
@@ -61,6 +67,9 @@
       },
       "last_reported": {
         "name": "Last reported"
+      },
+      "temperature": {
+        "name": "Temperature"
       }
     }
   },

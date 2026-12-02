@@ -9,21 +9,17 @@
 
 # NEPViewer for Home Assistant
 
-The **NEPViewer** integration lets you monitor the production of your solar microinverter system from [NEP (Northern Electric Power)](https://northernep.com) in Home Assistant.
+The **NEPViewer** integration lets you monitor the solar microinverter system from [NEP (Northern Electric Power)](https://northernep.com) in Home Assistant.
 It connects to [NEPViewer](https://nepviewer.com), the monitoring service from NEP, and uses the data of the sites and devices in your NEPViewer account.
 
-Use case: See how much solar power your system produces, add its production to the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/), and compare the production of individual panels.
+You can see how much solar power your system produces right now, add its production to the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/), and compare your panels to spot one that produces less than the others.
 
 <!-- ha-marketplace:exclude-start -->
 ## Installation
 
-Install the integration from the Marketplace:
+Install the integration from the Marketplace. Once it's installed, Home Assistant starts the setup.
 
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=felipecrs&repository=ha-nepviewer&category=integration)
-
-Then add the integration:
-
-[![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=nepviewer)
 <!-- ha-marketplace:exclude-end -->
 
 ## Prerequisites

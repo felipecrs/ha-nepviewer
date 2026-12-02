@@ -70,6 +70,18 @@ A site becomes unavailable when all its gateways and microinverters are unavaila
 The lists of sites, gateways, and microinverters are only retrieved when the integration is set up, and panels are only added at that time.
 To add new hardware to Home Assistant, reload the integration.
 
+## Reconfiguration
+
+If you changed the email address or the password of your NEPViewer account, you can update the integration without removing it:
+
+1. Go to **Settings** > **Devices & services** and select **NEPViewer**.
+2. Select the three dots ⋮ menu next to the entry, and select **Reconfigure**.
+3. Enter the email address and the password of your NEPViewer account, and select **Submit**.
+
+The credentials must belong to the same NEPViewer account. To use another account, add the integration again.
+
+If the name of the entry is still the old email address, it changes to the new one. A name you gave the entry yourself stays.
+
 ## Known limitations
 
 - The integration requires an internet connection, because it retrieves all data from the NEPViewer cloud.
@@ -94,17 +106,21 @@ Passwords, email addresses, names, addresses, and serial numbers are removed fro
 ### Symptom: All sensors are unavailable after you changed your NEPViewer password
 
 All sensors of the integration are unavailable and don't update anymore.
+**Settings** > **Devices & services** shows that the integration needs to be reauthenticated.
 The logs can show the message "Authentication with NEPViewer failed."
 
 #### Description
 
 NEPViewer rejected the password that Home Assistant uses, for example because you changed your password.
-The integration stops updating until you add it again with the new password.
+The integration stops updating until you enter the new password.
 
 #### Resolution
 
-1. [Remove the integration](#removing-the-integration).
-2. [Add it again](#configuration) with your new password.
+1. Go to **Settings** > **Devices & services**.
+2. On the **NEPViewer** entry that needs attention, select **Reconfigure**.
+3. Enter the new password of your NEPViewer account, and select **Submit**.
+
+If you also changed the email address of your account, use [Reconfiguration](#reconfiguration) instead.
 
 </details>
 

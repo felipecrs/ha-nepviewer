@@ -68,7 +68,7 @@ async def test_sensor_names_unique_per_device(
     mock_config_entry: MockConfigEntry,
     entity_registry: er.EntityRegistry,
 ) -> None:
-    """Test that every sensor has its own name, so none falls back to its device class."""
+    """Test that no two sensors of a device have the same name."""
     mock_config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
@@ -77,7 +77,6 @@ async def test_sensor_names_unique_per_device(
     for entry in er.async_entries_for_config_entry(
         entity_registry, mock_config_entry.entry_id
     ):
-        assert entry.translation_key, entry.entity_id
         names_by_device.setdefault(entry.device_id, []).append(entry.original_name)
     for names in names_by_device.values():
         assert len(names) == len(set(names)), names

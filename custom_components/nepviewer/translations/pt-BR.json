@@ -67,9 +67,6 @@
       },
       "last_reported": {
         "name": "Último relatório"
-      },
-      "temperature": {
-        "name": "Temperatura"
       }
     }
   },

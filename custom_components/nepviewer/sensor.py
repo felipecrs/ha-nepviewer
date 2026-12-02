@@ -155,7 +155,6 @@ PARAMETER_SENSOR_DESCRIPTIONS: tuple[NepViewerParameterSensorEntityDescription, 
     ),
     NepViewerParameterSensorEntityDescription(
         key="temperature",
-        translation_key="temperature",
         parameter="Temperature",
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,

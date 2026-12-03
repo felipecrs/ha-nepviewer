@@ -193,13 +193,11 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
             reporting = self._is_reporting(device, device_overviews[device.sn])
             if not reporting and device.sn not in self._not_reporting:
                 _LOGGER.info(
-                    "%s stopped reporting to NEPViewer", device.alias or device.sn
+                    "%s isn't reporting to NEPViewer", device.alias or device.sn
                 )
                 self._not_reporting.add(device.sn)
             elif reporting and device.sn in self._not_reporting:
-                _LOGGER.info(
-                    "%s is reporting to NEPViewer again", device.alias or device.sn
-                )
+                _LOGGER.info("%s is reporting to NEPViewer", device.alias or device.sn)
                 self._not_reporting.remove(device.sn)
 
         return NepViewerData(
@@ -265,6 +263,10 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
 
     def _is_reporting(self, device: Device, overview: DeviceStatisticsOverview) -> bool:
         """Return if the overview is recent enough to be trusted."""
+        # A device that never reported has no report time
+        if not overview.last_update_time:
+            return False
+        # Without the time zone of the site, the report time can't be read
         if (reported := self._last_reported(device, overview)) is None:
             return True
         return dt_util.utcnow() - reported <= REPORT_TIMEOUT

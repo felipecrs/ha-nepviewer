@@ -16,13 +16,28 @@ from aionepviewer import (
     SiteModulesData,
     SiteOverview,
 )
+from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, load_json_object_fixture
+from pytest_homeassistant.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+    load_json_object_fixture,
+)
 
 from custom_components.nepviewer.const import DOMAIN
+from custom_components.nepviewer.coordinator import SCAN_INTERVAL
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD
+from homeassistant.core import HomeAssistant
 
 LAST_REPORTED = datetime(2026, 11, 25, 15, tzinfo=UTC)
+
+
+async def async_poll(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
+    """Let the coordinator poll NEPViewer, and wait until it's done."""
+    freezer.tick(SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    # The scheduled refresh runs as a background task
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 def api_timestamp(value: datetime) -> int:

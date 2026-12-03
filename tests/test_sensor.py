@@ -25,8 +25,9 @@ from pytest_homeassistant.common import (
 )
 from syrupy.assertion import SnapshotAssertion
 
+from custom_components.nepviewer.const import DOMAIN
 from custom_components.nepviewer.coordinator import REPORT_TIMEOUT, SCAN_INTERVAL
-from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
+from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
@@ -47,7 +48,7 @@ PARAMETER_ENTITY_IDS = (
 VOLTAGE_ENTITY_ID = PARAMETER_ENTITY_IDS[0]
 
 
-@pytest.mark.usefixtures("entity_registry_enabled_by_default", "mock_nepviewer")
+@pytest.mark.usefixtures("mock_nepviewer")
 async def test_sensors(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
@@ -284,7 +285,6 @@ async def test_unknown_last_reported(
     assert hass.states.get(DEVICE_ENTITY_ID).state == "1500.0"
 
 
-@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_site_detail_retried(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
@@ -311,7 +311,6 @@ async def test_site_detail_retried(
     assert mock_nepviewer.get_site_detail.call_count == 2
 
 
-@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_reported_units(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
@@ -356,21 +355,25 @@ async def test_reported_units(
         assert hass.states.get(entity_id).state == state, entity_id
 
 
-async def test_parameter_sensors_disabled_by_default(
+async def test_disabled_parameter_sensors_not_read(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_nepviewer: MagicMock,
     entity_registry: er.EntityRegistry,
     freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Test that the parameter sensors are disabled by default, and not read then."""
+    """Test that the parameters of disabled sensors aren't read."""
     mock_config_entry.add_to_hass(hass)
+    for key in ("ac_voltage", "ac_frequency", "temperature"):
+        entity_registry.async_get_or_create(
+            Platform.SENSOR,
+            DOMAIN,
+            f"TEST_SN_{key}",
+            config_entry=mock_config_entry,
+            disabled_by=er.RegistryEntryDisabler.USER,
+        )
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
-
-    for entity_id in PARAMETER_ENTITY_IDS:
-        entry = entity_registry.async_get(entity_id)
-        assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION, entity_id
 
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
@@ -379,7 +382,29 @@ async def test_parameter_sensors_disabled_by_default(
     assert mock_nepviewer.get_device_parameter_readings.call_count == 1
 
 
-@pytest.mark.usefixtures("entity_registry_enabled_by_default")
+async def test_parameters_retried(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_nepviewer: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test that a failed parameter list only delays the parameter sensors."""
+    mock_nepviewer.get_device_power_parameters.side_effect = NepApiError(500, "error")
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get(DEVICE_ENTITY_ID).state == "1500.0"
+    assert hass.states.get(VOLTAGE_ENTITY_ID) is None
+
+    mock_nepviewer.get_device_power_parameters.side_effect = None
+    for state in (STATE_UNAVAILABLE, "230"):
+        freezer.tick(SCAN_INTERVAL)
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+        # Read from the update after the sensor was added
+        assert hass.states.get(VOLTAGE_ENTITY_ID).state == state
+
+
 async def test_parameters_not_reported(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
@@ -399,7 +424,6 @@ async def test_parameters_not_reported(
     assert hass.states.get("sensor.test_device_temperature").state == "45"
 
 
-@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.freeze_time(datetime(2026, 11, 26, 1, tzinfo=UTC))
 async def test_parameter_readings_requests(
     hass: HomeAssistant,
@@ -428,12 +452,11 @@ async def test_parameter_readings_requests(
         date(2026, 11, 25),
         ZoneInfo("America/Sao_Paulo"),
     )
-    # Before the first report of the day
+    # Without readings
     for entity_id in PARAMETER_ENTITY_IDS:
         assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
 
 
-@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_parameter_readings_outdated(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
@@ -461,7 +484,6 @@ async def test_parameter_readings_outdated(
     assert hass.states.get(DEVICE_ENTITY_ID).state == "0.0"
 
 
-@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 @pytest.mark.parametrize("error", [NepConnectionError, NepApiError(500, "error")])
 async def test_parameter_readings_failed(
     hass: HomeAssistant,

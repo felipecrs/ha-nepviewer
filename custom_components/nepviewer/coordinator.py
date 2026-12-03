@@ -1,6 +1,5 @@
 """DataUpdateCoordinator for the NEPViewer integration."""
 
-from collections import defaultdict
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -145,18 +144,22 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                     }
             # Disabled sensors don't listen, so only the parameters in use are read.
             # Nothing listens yet on the first refresh, so it reads them all.
-            in_use: defaultdict[str, set[str]] = defaultdict(set)
-            for sn, name in self.async_contexts():
-                in_use[sn].add(name)
+            in_use = set(self.async_contexts())
             device_readings: dict[str, dict[str, ParameterReading]] = {}
             for device in devices:
                 if (parameters := self.parameters.get(device.sn)) is None:
-                    parameters = await self._client.get_device_power_parameters(
-                        device.sn
-                    )
+                    try:
+                        parameters = await self._client.get_device_power_parameters(
+                            device.sn
+                        )
+                    except NepConnectionError, NepApiError:
+                        _LOGGER.debug("Could not fetch the parameters of %s", device.sn)
+                        continue
                     self.parameters[device.sn] = parameters
                 if self.data is not None:
-                    parameters = [p for p in parameters if p.name in in_use[device.sn]]
+                    parameters = [
+                        p for p in parameters if (device.sn, p.name) in in_use
+                    ]
                 time_zone = self._time_zones.get(device.sid)
                 if not parameters or time_zone is None:
                     continue

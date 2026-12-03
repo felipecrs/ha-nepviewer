@@ -141,7 +141,6 @@ PARAMETER_SENSOR_DESCRIPTIONS: tuple[NepViewerParameterSensorEntityDescription, 
         native_unit_of_measurement=UnitOfElectricPotential.VOLT,
         device_class=SensorDeviceClass.VOLTAGE,
         state_class=SensorStateClass.MEASUREMENT,
-        entity_registry_enabled_default=False,
     ),
     NepViewerParameterSensorEntityDescription(
         key="ac_frequency",
@@ -152,7 +151,6 @@ PARAMETER_SENSOR_DESCRIPTIONS: tuple[NepViewerParameterSensorEntityDescription, 
         state_class=SensorStateClass.MEASUREMENT,
         # NEPViewer reports tenths of a hertz
         suggested_display_precision=1,
-        entity_registry_enabled_default=False,
     ),
     NepViewerParameterSensorEntityDescription(
         key="temperature",
@@ -160,8 +158,9 @@ PARAMETER_SENSOR_DESCRIPTIONS: tuple[NepViewerParameterSensorEntityDescription, 
         native_unit_of_measurement=UnitOfTemperature.CELSIUS,
         device_class=SensorDeviceClass.TEMPERATURE,
         state_class=SensorStateClass.MEASUREMENT,
+        # NEPViewer reports whole degrees
+        suggested_display_precision=0,
         entity_category=EntityCategory.DIAGNOSTIC,
-        entity_registry_enabled_default=False,
     ),
 )
 
@@ -194,12 +193,14 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     device_registry = dr.async_get(hass)
     known_identifiers: set[str] = set()
+    # Devices whose parameters are known, which can take more than one update
+    known_parameters: set[str] = set()
 
     @callback
     def _async_add_new_entities() -> None:
         """Add the entities of new sites, devices, and panels."""
         # Hardware that was removed is added again if it comes back
-        known_identifiers.intersection_update(
+        registered = {
             identifier
             for device_entry in (
                 *dr.async_entries_for_config_entry(device_registry, entry.entry_id),
@@ -209,7 +210,9 @@ async def async_setup_entry(
             )
             for domain, identifier in device_entry.identifiers
             if domain == DOMAIN
-        )
+        }
+        known_identifiers.intersection_update(registered)
+        known_parameters.intersection_update(registered)
 
         entities: list[SensorEntity] = []
         for site in coordinator.sites:
@@ -232,13 +235,15 @@ async def async_setup_entry(
                         coordinator, device, LAST_REPORTED_DESCRIPTION
                     )
                 )
-                parameters = {
-                    parameter.name for parameter in coordinator.parameters[device.sn]
-                }
+            if device.sn not in known_parameters and (
+                parameters := coordinator.parameters.get(device.sn)
+            ):
+                known_parameters.add(device.sn)
+                names = {parameter.name for parameter in parameters}
                 entities.extend(
                     NepViewerParameterSensorEntity(coordinator, device.sn, description)
                     for description in PARAMETER_SENSOR_DESCRIPTIONS
-                    if description.parameter in parameters
+                    if description.parameter in names
                 )
             for module in coordinator.data.device_modules.get(device.sn, {}).values():
                 if module.plc_sn in known_identifiers:
@@ -350,8 +355,9 @@ class NepViewerParameterSensorEntity(NepViewerEntity, SensorEntity):
         description: NepViewerParameterSensorEntityDescription,
     ) -> None:
         """Initialize the entity, so the coordinator reads its parameter."""
-        super().__init__(coordinator, identifier, description)
-        self.coordinator_context = (identifier, description.parameter)
+        super().__init__(
+            coordinator, identifier, description, (identifier, description.parameter)
+        )
 
     @property
     @override

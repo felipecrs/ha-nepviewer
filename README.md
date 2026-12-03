@@ -79,7 +79,7 @@ You can also add it manually:
 | **Temperature** | The temperature of the device, in degrees Celsius (°C). | | ✓ | |
 
 > [!NOTE]
-> The **AC voltage**, **AC frequency**, and **Temperature** sensors are disabled by default. A device only has the ones that it reports to NEPViewer. To use them, [enable them](https://www.home-assistant.io/docs/configuration/customizing-entities/#disabling-or-enabling-an-entity).
+> A gateway or microinverter only has the **AC voltage**, **AC frequency**, and **Temperature** sensors for what it reports to NEPViewer.
 
 You can use the **Energy today** and **Lifetime energy** sensors as solar production in the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/).
 

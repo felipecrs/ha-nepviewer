@@ -294,6 +294,7 @@ async def test_unknown_last_reported(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
     mock_nepviewer: MagicMock,
+    caplog: pytest.LogCaptureFixture,
     overview: dict[str, int],
     site_detail: dict[str, str],
 ) -> None:
@@ -306,6 +307,11 @@ async def test_unknown_last_reported(
 
     assert hass.states.get(LAST_REPORTED_ENTITY_ID).state == STATE_UNKNOWN
     assert hass.states.get(DEVICE_ENTITY_ID).state == "1500.0"
+    # Only a time zone that can't be loaded hides the parameters
+    assert ("Unknown time zone" in caplog.text) == bool(site_detail)
+    assert (hass.states.get(VOLTAGE_ENTITY_ID).state == STATE_UNAVAILABLE) == bool(
+        site_detail
+    )
 
 
 async def test_site_detail_retried(

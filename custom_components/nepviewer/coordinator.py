@@ -122,9 +122,14 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                 except NepConnectionError, NepApiError:
                     _LOGGER.debug("Could not fetch site detail for %s", site.sid)
                 else:
-                    self._time_zones[site.sid] = await dt_util.async_get_time_zone(
-                        detail.timezone
-                    )
+                    zone = await dt_util.async_get_time_zone(detail.timezone)
+                    if zone is None:
+                        _LOGGER.warning(
+                            "Unknown time zone %r of %s, so its parameters can't be read",
+                            detail.timezone,
+                            site.site_name,
+                        )
+                    self._time_zones[site.sid] = zone
 
             site_overviews = {
                 site.sid: await self._client.get_site_overview(site.sid)

@@ -374,7 +374,7 @@ class NepViewerParameterSensorEntity(NepViewerEntity, SensorEntity):
     @property
     @override
     def available(self) -> bool:
-        """Return if the readings were fetched, which needs a reporting device."""
+        """Return if the readings were fetched, which needs the site's time zone."""
         return (
             super().available
             and self._identifier in self.coordinator.data.device_readings

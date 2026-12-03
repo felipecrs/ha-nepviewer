@@ -26,10 +26,11 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import ChildDeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import EnergyConverter, PowerConverter
 
 from .const import DOMAIN
-from .coordinator import NepViewerConfigEntry, NepViewerCoordinator
+from .coordinator import REPORT_TIMEOUT, NepViewerConfigEntry, NepViewerCoordinator
 from .entity import NepViewerEntity
 
 PARALLEL_UPDATES = 0
@@ -270,13 +271,13 @@ class NepViewerSiteSensorEntity(NepViewerEntity, SensorEntity):
     @override
     def available(self) -> bool:
         """Return if the site is listed, and reporting for a measurement."""
-        if self.entity_description.state_class is SensorStateClass.MEASUREMENT:
-            return super().available and self.coordinator.is_site_reporting(
-                self._identifier
-            )
         return (
             super().available
             and self._identifier in self.coordinator.data.site_overviews
+            and (
+                self.entity_description.state_class is not SensorStateClass.MEASUREMENT
+                or self.coordinator.is_site_reporting(self._identifier)
+            )
         )
 
     @property
@@ -307,13 +308,13 @@ class NepViewerDeviceSensorEntity(NepViewerEntity, SensorEntity):
     @override
     def available(self) -> bool:
         """Return if the device is listed, and reporting for a measurement."""
-        if self.entity_description.state_class is SensorStateClass.MEASUREMENT:
-            return super().available and self.coordinator.is_device_reporting(
-                self._device
-            )
         return (
             super().available
             and self._identifier in self.coordinator.data.device_overviews
+            and (
+                self.entity_description.state_class is not SensorStateClass.MEASUREMENT
+                or self.coordinator.is_device_reporting(self._device)
+            )
         )
 
     @property
@@ -388,7 +389,8 @@ class NepViewerParameterSensorEntity(NepViewerEntity, SensorEntity):
         reading = self.coordinator.data.device_readings[self._identifier].get(
             self.entity_description.parameter
         )
-        if reading is None:
+        # The last point of the chart stays if only the chart stops
+        if reading is None or dt_util.utcnow() - reading.time > REPORT_TIMEOUT:
             return None
         return UNIT_CONVERTERS[self.entity_description.device_class].convert(
             reading.value,

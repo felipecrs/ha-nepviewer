@@ -1,5 +1,6 @@
 """Tests for NEPViewer sensor platform."""
 
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 import logging
 from unittest.mock import MagicMock
@@ -240,6 +241,9 @@ async def test_not_reporting(
     assert mock_nepviewer.get_device_parameter_readings.call_count == readings_requests
 
     overview.raw_data["lastUpdateTime"] = api_timestamp(dt_util.utcnow())
+    readings = mock_nepviewer.get_device_parameter_readings.return_value
+    for name, reading in readings.items():
+        readings[name] = replace(reading, time=dt_util.utcnow())
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
@@ -315,9 +319,14 @@ async def test_site_detail_retried(
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(LAST_REPORTED_ENTITY_ID).state == STATE_UNKNOWN
-    # Without the time zone of the site, there's no day to read
-    mock_nepviewer.get_device_parameter_readings.assert_not_called()
-    assert hass.states.get(VOLTAGE_ENTITY_ID).state == STATE_UNAVAILABLE
+    # Without the time zone of the site, the readings are of the day in Home Assistant
+    mock_nepviewer.get_device_parameter_readings.assert_called_once_with(
+        "TEST_SN",
+        mock_nepviewer.get_device_power_parameters.return_value,
+        date(2026, 11, 25),
+        dt_util.get_default_time_zone(),
+    )
+    assert hass.states.get(VOLTAGE_ENTITY_ID).state == "230"
 
     mock_nepviewer.get_site_detail.side_effect = None
     for _ in range(2):
@@ -415,12 +424,10 @@ async def test_parameters_retried(
     assert hass.states.get(VOLTAGE_ENTITY_ID) is None
 
     mock_nepviewer.get_device_power_parameters.side_effect = None
-    for state in (STATE_UNAVAILABLE, "230"):
-        freezer.tick(SCAN_INTERVAL)
-        async_fire_time_changed(hass)
-        await hass.async_block_till_done()
-        # Read from the update after the sensor was added
-        assert hass.states.get(VOLTAGE_ENTITY_ID).state == state
+    freezer.tick(SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(VOLTAGE_ENTITY_ID).state == "230"
 
 
 async def test_parameters_not_reported(
@@ -474,6 +481,27 @@ async def test_parameter_readings_requests(
     # The device reports, but has no readings yet
     for entity_id in PARAMETER_ENTITY_IDS:
         assert hass.states.get(entity_id).state == STATE_UNKNOWN
+
+
+async def test_parameter_readings_outdated(
+    hass: HomeAssistant,
+    mock_config_entry: MockConfigEntry,
+    mock_nepviewer: MagicMock,
+    freezer: FrozenDateTimeFactory,
+) -> None:
+    """Test that a reading older than the timeout is unknown while the device reports."""
+    overview = mock_nepviewer.get_device_statistics_overview.return_value
+    mock_config_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(mock_config_entry.entry_id)
+    await hass.async_block_till_done()
+
+    freezer.move_to(LAST_REPORTED + REPORT_TIMEOUT + timedelta(minutes=1))
+    overview.raw_data["lastUpdateTime"] = api_timestamp(dt_util.utcnow())
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert hass.states.get(DEVICE_ENTITY_ID).state == "1500.0"
+    for entity_id in PARAMETER_ENTITY_IDS:
+        assert hass.states.get(entity_id).state == STATE_UNKNOWN, entity_id
 
 
 @pytest.mark.parametrize("error", [NepConnectionError, NepApiError(500, "error")])

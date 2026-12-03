@@ -142,7 +142,7 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                         module.plc_sn: module for module in device_entry.modules
                     }
             # Disabled sensors don't listen, so only the parameters in use are read.
-            # Nothing listens yet on the first refresh, so it reads them all.
+            # Nothing listens yet to a list fetched now, so it reads all of them.
             in_use = set(self.async_contexts())
             device_readings: dict[str, dict[str, ParameterReading]] = {}
             for device in devices:
@@ -155,18 +155,19 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                         _LOGGER.debug("Could not fetch the parameters of %s", device.sn)
                         continue
                     self.parameters[device.sn] = parameters
-                if self.data is not None:
+                elif self.data is not None:
                     parameters = [
                         p for p in parameters if (device.sn, p.name) in in_use
                     ]
-                time_zone = self._time_zones.get(device.sid)
                 # The sensors of a device that isn't reporting are unavailable anyway
-                if (
-                    not parameters
-                    or time_zone is None
-                    or not self._is_reporting(device, device_overviews[device.sn])
+                if not parameters or not self._is_reporting(
+                    device, device_overviews[device.sn]
                 ):
                     continue
+                # The day of the site, or of Home Assistant while it's unknown
+                time_zone = (
+                    self._time_zones.get(device.sid) or dt_util.get_default_time_zone()
+                )
                 try:
                     readings = await self._client.get_device_parameter_readings(
                         device.sn,

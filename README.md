@@ -76,7 +76,7 @@ You can also add it manually:
 | **Last reported** | When the device last sent data to NEPViewer. It stays available when the device stops reporting. | | ✓ | |
 | **AC voltage** | The AC voltage that the device last measured, in volts (V). | | ✓ | |
 | **AC frequency** | The AC frequency that the device last measured, in hertz (Hz). | | ✓ | |
-| **Temperature** | The temperature of the device, in degrees Celsius (°C). | | ✓ | |
+| **Temperature** | The temperature of the device, in degrees Celsius (°C). It's listed under **Diagnostic** on the device page. | | ✓ | |
 
 > [!NOTE]
 > A gateway or microinverter only has the **AC voltage**, **AC frequency**, and **Temperature** sensors for what it reports to NEPViewer.
@@ -95,6 +95,7 @@ You can use the **Energy today** and **Lifetime energy** sensors as solar produc
 
 A microinverter that stops reporting during the day can mean a power outage or a lost internet connection, and NEPViewer keeps showing its last values.
 Microinverters also stop reporting every night, so this automation only notifies while the sun is more than 10° above the horizon. When the sun gets there in the morning, it also checks that the microinverter started reporting again. It doesn't notify when the whole integration is unavailable, for example because NEPViewer itself is down.
+If your microinverters start reporting later in the morning, or the sun stays lower than 10° in winter where you live, change the 10° in both places.
 
 - **Triggers**:
   - Entity: **State changed**: **Current power** of the microinverter changes to **Unavailable**, for at least 5 minutes

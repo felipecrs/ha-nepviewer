@@ -110,14 +110,14 @@ async def test_update_failed(
     for _ in range(2):
         freezer.tick(SCAN_INTERVAL)
         async_fire_time_changed(hass)
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
         assert hass.states.get(SITE_ENTITY_ID).state == STATE_UNAVAILABLE
     assert caplog.text.count("nepviewer is unavailable") == 1
 
     mock_nepviewer.get_site_overview.side_effect = None
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(SITE_ENTITY_ID).state == "1500.0"
     assert caplog.text.count("Fetching nepviewer data recovered") == 1
 
@@ -137,7 +137,7 @@ async def test_missing_panel(
     mock_nepviewer.get_site_modules.return_value = SiteModulesData({"list": []})
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(PANEL_ENTITY_ID).state == STATE_UNAVAILABLE
     assert hass.states.get(SITE_ENTITY_ID).state == "1500.0"
 
@@ -156,7 +156,7 @@ async def test_auth_failed(
     mock_nepviewer.get_site_overview.side_effect = NepAuthError
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert hass.states.get(SITE_ENTITY_ID).state == STATE_UNAVAILABLE
 
@@ -180,13 +180,13 @@ async def test_session_rejected(
     mock_nepviewer.get_site_overview.side_effect = NepSessionError
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(SITE_ENTITY_ID).state == STATE_UNAVAILABLE
 
     mock_nepviewer.get_site_overview.side_effect = None
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(SITE_ENTITY_ID).state == "1500.0"
 
 
@@ -211,7 +211,7 @@ async def test_not_reporting(
 
     freezer.move_to(LAST_REPORTED + REPORT_TIMEOUT - timedelta(minutes=1))
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(SITE_ENTITY_ID).state == "1500.0"
     assert hass.states.get(DEVICE_ENTITY_ID).state == str(power)
     assert hass.states.get(PANEL_ENTITY_ID).state == "750.0"
@@ -220,7 +220,7 @@ async def test_not_reporting(
     for _ in range(2):
         freezer.tick(SCAN_INTERVAL)
         async_fire_time_changed(hass)
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
     for entity_id in (
         SITE_ENTITY_ID,
         DEVICE_ENTITY_ID,
@@ -238,7 +238,7 @@ async def test_not_reporting(
     readings_requests = mock_nepviewer.get_device_parameter_readings.call_count
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert mock_nepviewer.get_device_parameter_readings.call_count == readings_requests
 
     overview.raw_data["lastUpdateTime"] = api_timestamp(dt_util.utcnow())
@@ -247,7 +247,7 @@ async def test_not_reporting(
         readings[name] = replace(reading, time=dt_util.utcnow())
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(SITE_ENTITY_ID).state == "1500.0"
     assert hass.states.get(DEVICE_ENTITY_ID).state == str(power)
     assert hass.states.get(PANEL_ENTITY_ID).state == "750.0"
@@ -334,7 +334,7 @@ async def test_site_detail_retried(
     for _ in range(2):
         freezer.tick(SCAN_INTERVAL)
         async_fire_time_changed(hass)
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(LAST_REPORTED_ENTITY_ID).state == LAST_REPORTED.isoformat()
     assert hass.states.get(VOLTAGE_ENTITY_ID).state == "230"
     assert mock_nepviewer.get_site_detail.call_count == 2
@@ -406,7 +406,7 @@ async def test_disabled_parameter_sensors_not_read(
 
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     # Only the first refresh, before any sensor listens
     assert mock_nepviewer.get_device_parameter_readings.call_count == 1
 
@@ -428,7 +428,7 @@ async def test_parameters_retried(
     mock_nepviewer.get_device_power_parameters.side_effect = None
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(VOLTAGE_ENTITY_ID).state == "230"
 
 
@@ -469,7 +469,7 @@ async def test_parameter_readings_requests(
 
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
     assert mock_nepviewer.get_device_power_parameters.call_count == 1
     assert mock_nepviewer.get_device_parameter_readings.call_count == 2
@@ -500,7 +500,7 @@ async def test_parameter_readings_outdated(
     freezer.move_to(LAST_REPORTED + REPORT_TIMEOUT + timedelta(minutes=1))
     overview.raw_data["lastUpdateTime"] = api_timestamp(dt_util.utcnow())
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(DEVICE_ENTITY_ID).state == "1500.0"
     for entity_id in PARAMETER_ENTITY_IDS:
         assert hass.states.get(entity_id).state == STATE_UNKNOWN, entity_id
@@ -522,12 +522,12 @@ async def test_parameter_readings_failed(
     mock_nepviewer.get_device_parameter_readings.side_effect = error
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(VOLTAGE_ENTITY_ID).state == STATE_UNAVAILABLE
     assert hass.states.get(DEVICE_ENTITY_ID).state == "1500.0"
 
     mock_nepviewer.get_device_parameter_readings.side_effect = None
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get(VOLTAGE_ENTITY_ID).state == "230"

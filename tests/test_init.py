@@ -173,7 +173,7 @@ async def _async_update(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> 
     """Let the coordinator poll NEPViewer."""
     freezer.tick(SCAN_INTERVAL)
     async_fire_time_changed(hass)
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
 
 
 @pytest.mark.freeze_time(LAST_REPORTED)

@@ -12,19 +12,18 @@ from aionepviewer import (
 )
 from freezegun.api import FrozenDateTimeFactory
 import pytest
-from pytest_homeassistant.common import MockConfigEntry, async_fire_time_changed
+from pytest_homeassistant.common import MockConfigEntry
 from pytest_homeassistant.typing import WebSocketGenerator
 from syrupy.assertion import SnapshotAssertion
 
 from custom_components.nepviewer.const import DOMAIN
-from custom_components.nepviewer.coordinator import SCAN_INTERVAL
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.setup import async_setup_component
 
-from .conftest import LAST_REPORTED
+from .conftest import LAST_REPORTED, async_poll
 
 SITE_ENTITY_ID = "sensor.test_site_current_power"
 DEVICE_ENTITY_ID = "sensor.test_device_current_power"
@@ -169,13 +168,6 @@ def _add_new_hardware(mock_nepviewer: MagicMock) -> None:
     )
 
 
-async def _async_update(hass: HomeAssistant, freezer: FrozenDateTimeFactory) -> None:
-    """Let the coordinator poll NEPViewer."""
-    freezer.tick(SCAN_INTERVAL)
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done(wait_background_tasks=True)
-
-
 @pytest.mark.freeze_time(LAST_REPORTED)
 async def test_new_hardware(
     hass: HomeAssistant,
@@ -193,7 +185,7 @@ async def test_new_hardware(
     _add_new_hardware(mock_nepviewer)
     (device,) = mock_nepviewer.get_site_modules.return_value.raw_data["list"][:1]
     device["modules"].append({"plcSN": "TEST_SN_2", "addr": 2, "now": 250.0})
-    await _async_update(hass, freezer)
+    await async_poll(hass, freezer)
 
     for entity_id, state in (
         (NEW_SITE_ENTITY_ID, "1500.0"),
@@ -243,7 +235,7 @@ async def test_stale_hardware(
     devices = mock_nepviewer.get_devices.return_value
     mock_nepviewer.get_sites.return_value = sites[:1]
     mock_nepviewer.get_devices.return_value = devices[:1]
-    await _async_update(hass, freezer)
+    await async_poll(hass, freezer)
 
     for identifier in ("new_sid", "NEW_SN"):
         assert not device_registry.async_get_device_by_identifier(
@@ -259,7 +251,7 @@ async def test_stale_hardware(
 
     mock_nepviewer.get_sites.return_value = sites
     mock_nepviewer.get_devices.return_value = devices
-    await _async_update(hass, freezer)
+    await async_poll(hass, freezer)
 
     for entity_id in (NEW_SITE_ENTITY_ID, NEW_DEVICE_ENTITY_ID):
         assert hass.states.get(entity_id).state == "1500.0"
@@ -308,7 +300,7 @@ async def test_hardware_kept_on_bad_refresh(
     previous = mock.return_value
     mock.return_value = return_value
     mock.side_effect = side_effect
-    await _async_update(hass, freezer)
+    await async_poll(hass, freezer)
 
     assert (
         dr.async_entries_for_config_entry(device_registry, mock_config_entry.entry_id)
@@ -318,7 +310,7 @@ async def test_hardware_kept_on_bad_refresh(
 
     mock.return_value = previous
     mock.side_effect = None
-    await _async_update(hass, freezer)
+    await async_poll(hass, freezer)
 
     for state in hass.states.async_all():
         assert state.state != STATE_UNAVAILABLE, state.entity_id
@@ -358,11 +350,11 @@ async def test_remove_device(
 
     modules = mock_nepviewer.get_site_modules.return_value.raw_data
     mock_nepviewer.get_site_modules.return_value.raw_data = {"list": []}
-    await _async_update(hass, freezer)
+    await async_poll(hass, freezer)
     response = await client.remove_device(panel.id)
     assert response["success"]
     assert hass.states.get("sensor.test_device_panel_1_current_power") is None
 
     mock_nepviewer.get_site_modules.return_value.raw_data = modules
-    await _async_update(hass, freezer)
+    await async_poll(hass, freezer)
     assert hass.states.get("sensor.test_device_panel_1_current_power").state == "750.0"

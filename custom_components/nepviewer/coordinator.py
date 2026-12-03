@@ -159,15 +159,15 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                     parameters = [
                         p for p in parameters if (device.sn, p.name) in in_use
                     ]
-                # The sensors of a device that isn't reporting are unavailable anyway
-                if not parameters or not self._is_reporting(
-                    device, device_overviews[device.sn]
+                time_zone = self._time_zones.get(device.sid)
+                # The chart times are in the time zone of the site, and the sensors
+                # of a device that isn't reporting are unavailable anyway
+                if (
+                    not parameters
+                    or time_zone is None
+                    or not self._is_reporting(device, device_overviews[device.sn])
                 ):
                     continue
-                # The day of the site, or of Home Assistant while it's unknown
-                time_zone = (
-                    self._time_zones.get(device.sid) or dt_util.get_default_time_zone()
-                )
                 try:
                     readings = await self._client.get_device_parameter_readings(
                         device.sn,

@@ -86,6 +86,7 @@ async def test_sensor_names_unique_per_device(
     for entry in er.async_entries_for_config_entry(
         entity_registry, mock_config_entry.entry_id
     ):
+        assert entry.translation_key or entry.original_device_class, entry.entity_id
         names_by_device.setdefault(entry.device_id, []).append(entry.original_name)
     for names in names_by_device.values():
         assert len(names) == len(set(names)), names
@@ -319,14 +320,9 @@ async def test_site_detail_retried(
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(LAST_REPORTED_ENTITY_ID).state == STATE_UNKNOWN
-    # Without the time zone of the site, the readings are of the day in Home Assistant
-    mock_nepviewer.get_device_parameter_readings.assert_called_once_with(
-        "TEST_SN",
-        mock_nepviewer.get_device_power_parameters.return_value,
-        date(2026, 11, 25),
-        dt_util.get_default_time_zone(),
-    )
-    assert hass.states.get(VOLTAGE_ENTITY_ID).state == "230"
+    # Without the time zone of the site, the chart times are unknown
+    mock_nepviewer.get_device_parameter_readings.assert_not_called()
+    assert hass.states.get(VOLTAGE_ENTITY_ID).state == STATE_UNAVAILABLE
 
     mock_nepviewer.get_site_detail.side_effect = None
     for _ in range(2):

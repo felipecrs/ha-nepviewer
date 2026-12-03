@@ -79,7 +79,7 @@ You can also add it manually:
 | **Temperature** | The temperature of the device, in degrees Celsius (°C). It's listed under **Diagnostic** on the device page. | | ✓ | |
 
 > [!NOTE]
-> A gateway or microinverter only has the **AC voltage**, **AC frequency**, and **Temperature** sensors for what it reports to NEPViewer.
+> A gateway or microinverter only gets the **AC voltage**, **AC frequency**, and **Temperature** sensors that NEPViewer has data for.
 
 You can use the **Energy today** and **Lifetime energy** sensors as solar production in the [Energy dashboard](https://www.home-assistant.io/docs/energy/solar-panels/).
 

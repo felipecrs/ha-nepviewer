@@ -241,7 +241,7 @@ async def async_setup_entry(
                 known_parameters.add(device.sn)
                 names = {parameter.name for parameter in parameters}
                 entities.extend(
-                    NepViewerParameterSensorEntity(coordinator, device, description)
+                    NepViewerParameterSensorEntity(coordinator, device.sn, description)
                     for description in PARAMETER_SENSOR_DESCRIPTIONS
                     if description.parameter in names
                 )
@@ -363,22 +363,20 @@ class NepViewerParameterSensorEntity(NepViewerEntity, SensorEntity):
     def __init__(
         self,
         coordinator: NepViewerCoordinator,
-        device: Device,
+        identifier: str,
         description: NepViewerParameterSensorEntityDescription,
     ) -> None:
         """Initialize the entity, so the coordinator reads its parameter."""
         super().__init__(
-            coordinator, device.sn, description, (device.sn, description.parameter)
+            coordinator, identifier, description, (identifier, description.parameter)
         )
-        self._device = device
 
     @property
     @override
     def available(self) -> bool:
-        """Return if the device is reporting, and its readings were fetched."""
+        """Return if the readings were fetched, which needs a reporting device."""
         return (
             super().available
-            and self.coordinator.is_device_reporting(self._device)
             and self._identifier in self.coordinator.data.device_readings
         )
 

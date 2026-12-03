@@ -1,5 +1,7 @@
 """Base entity for the NEPViewer integration."""
 
+from typing import Any
+
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import EntityDescription
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -18,9 +20,10 @@ class NepViewerEntity(CoordinatorEntity[NepViewerCoordinator]):
         coordinator: NepViewerCoordinator,
         identifier: str,
         description: EntityDescription,
+        context: Any = None,
     ) -> None:
         """Initialize the entity."""
-        super().__init__(coordinator)
+        super().__init__(coordinator, context)
         self.entity_description = description
         self._identifier = identifier
         self._attr_unique_id = f"{identifier}_{description.key}"

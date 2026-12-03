@@ -50,6 +50,12 @@
   },
   "entity": {
     "sensor": {
+      "ac_frequency": {
+        "name": "Frequência CA"
+      },
+      "ac_voltage": {
+        "name": "Tensão CA"
+      },
       "current_power": {
         "name": "Potência atual"
       },

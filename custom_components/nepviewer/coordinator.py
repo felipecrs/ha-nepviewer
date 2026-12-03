@@ -16,6 +16,8 @@ from aionepviewer import (
     NepConnectionError,
     NepSessionError,
     NepViewer,
+    ParameterReading,
+    PowerParameter,
     Site,
     SiteOverview,
 )
@@ -38,9 +40,8 @@ _LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL = timedelta(minutes=5)
 
 # Inverters normally report every few minutes, but gaps of an hour are common.
+# They also stop reporting every night, so they're offline until the morning.
 REPORT_TIMEOUT = timedelta(minutes=90)
-# Inverters do not report at night, after a last report of 0 W.
-IDLE_REPORT_TIMEOUT = timedelta(days=1)
 
 type NepViewerConfigEntry = ConfigEntry[NepViewerCoordinator]
 
@@ -53,6 +54,8 @@ class NepViewerData:
     device_overviews: dict[str, DeviceStatisticsOverview]
     # Outer key: device sn. Inner key: module plc_sn.
     device_modules: dict[str, dict[str, Module]]
+    # Outer key: device sn. Inner key: parameter name. Only the parameters in use.
+    device_readings: dict[str, dict[str, ParameterReading]]
 
 
 @contextmanager
@@ -100,6 +103,8 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
         self._client = client
         self.sites: list[Site] = []
         self.devices: list[Device] = []
+        # Key: device sn. Fetched once, as the parameters of a model don't change.
+        self.parameters: dict[str, list[PowerParameter]] = {}
         self._time_zones: dict[str, tzinfo | None] = {}
         self._not_reporting: set[str] = set()
 
@@ -117,9 +122,14 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                 except NepConnectionError, NepApiError:
                     _LOGGER.debug("Could not fetch site detail for %s", site.sid)
                 else:
-                    self._time_zones[site.sid] = await dt_util.async_get_time_zone(
-                        detail.timezone
-                    )
+                    zone = await dt_util.async_get_time_zone(detail.timezone)
+                    if zone is None:
+                        _LOGGER.warning(
+                            "Unknown time zone %r of %s, so its parameters can't be read",
+                            detail.timezone,
+                            site.site_name,
+                        )
+                    self._time_zones[site.sid] = zone
 
             site_overviews = {
                 site.sid: await self._client.get_site_overview(site.sid)
@@ -136,6 +146,44 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                     device_modules[device_entry.sn] = {
                         module.plc_sn: module for module in device_entry.modules
                     }
+            # Disabled sensors don't listen, so only the parameters in use are read.
+            # Nothing listens yet to a list fetched now, so it reads all of them.
+            in_use = set(self.async_contexts())
+            device_readings: dict[str, dict[str, ParameterReading]] = {}
+            for device in devices:
+                if (parameters := self.parameters.get(device.sn)) is None:
+                    try:
+                        parameters = await self._client.get_device_power_parameters(
+                            device.sn
+                        )
+                    except NepConnectionError, NepApiError:
+                        _LOGGER.debug("Could not fetch the parameters of %s", device.sn)
+                        continue
+                    self.parameters[device.sn] = parameters
+                elif self.data is not None:
+                    parameters = [
+                        p for p in parameters if (device.sn, p.name) in in_use
+                    ]
+                time_zone = self._time_zones.get(device.sid)
+                # The chart times are in the time zone of the site, and the sensors
+                # of a device that isn't reporting are unavailable anyway
+                if (
+                    not parameters
+                    or time_zone is None
+                    or not self._is_reporting(device, device_overviews[device.sn])
+                ):
+                    continue
+                try:
+                    readings = await self._client.get_device_parameter_readings(
+                        device.sn,
+                        parameters,
+                        dt_util.now(time_zone).date(),
+                        time_zone,
+                    )
+                except NepConnectionError, NepApiError:
+                    _LOGGER.debug("Could not fetch the readings of %s", device.sn)
+                else:
+                    device_readings[device.sn] = readings
 
         self.sites = sites
         self.devices = devices
@@ -158,6 +206,7 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
             site_overviews=site_overviews,
             device_overviews=device_overviews,
             device_modules=device_modules,
+            device_readings=device_readings,
         )
 
     @callback
@@ -218,8 +267,7 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
         """Return if the overview is recent enough to be trusted."""
         if (reported := self._last_reported(device, overview)) is None:
             return True
-        timeout = REPORT_TIMEOUT if overview.total_now else IDLE_REPORT_TIMEOUT
-        return dt_util.utcnow() - reported <= timeout
+        return dt_util.utcnow() - reported <= REPORT_TIMEOUT
 
     def last_reported(self, device: Device) -> datetime | None:
         """Return when the device last reported to the cloud."""

@@ -8,20 +8,29 @@ from typing import override
 from aionepviewer import Device, DeviceStatisticsOverview, Module, SiteOverview
 
 from homeassistant.components.sensor import (
+    UNIT_CONVERTERS,
     SensorDeviceClass,
     SensorEntity,
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfPower
+from homeassistant.const import (
+    EntityCategory,
+    UnitOfElectricPotential,
+    UnitOfEnergy,
+    UnitOfFrequency,
+    UnitOfPower,
+    UnitOfTemperature,
+)
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import ChildDeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import EnergyConverter, PowerConverter
 
 from .const import DOMAIN
-from .coordinator import NepViewerConfigEntry, NepViewerCoordinator
+from .coordinator import REPORT_TIMEOUT, NepViewerConfigEntry, NepViewerCoordinator
 from .entity import NepViewerEntity
 
 PARALLEL_UPDATES = 0
@@ -32,6 +41,13 @@ class NepViewerSensorEntityDescription[_DataT](SensorEntityDescription):
     """Describes a NEPViewer sensor."""
 
     value_fn: Callable[[_DataT], float]
+
+
+@dataclass(frozen=True, kw_only=True)
+class NepViewerParameterSensorEntityDescription(SensorEntityDescription):
+    """Describes a NEPViewer sensor for a parameter that a device reports."""
+
+    parameter: str
 
 
 def _watts(value: float, unit: str) -> float:
@@ -117,6 +133,37 @@ LAST_REPORTED_DESCRIPTION = SensorEntityDescription(
     entity_category=EntityCategory.DIAGNOSTIC,
 )
 
+PARAMETER_SENSOR_DESCRIPTIONS: tuple[NepViewerParameterSensorEntityDescription, ...] = (
+    NepViewerParameterSensorEntityDescription(
+        key="ac_voltage",
+        translation_key="ac_voltage",
+        parameter="AC Voltage",
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        device_class=SensorDeviceClass.VOLTAGE,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    NepViewerParameterSensorEntityDescription(
+        key="ac_frequency",
+        translation_key="ac_frequency",
+        parameter="AC Frequency",
+        native_unit_of_measurement=UnitOfFrequency.HERTZ,
+        device_class=SensorDeviceClass.FREQUENCY,
+        state_class=SensorStateClass.MEASUREMENT,
+        # NEPViewer reports tenths of a hertz
+        suggested_display_precision=1,
+    ),
+    NepViewerParameterSensorEntityDescription(
+        key="temperature",
+        parameter="Temperature",
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+        # NEPViewer reports whole degrees
+        suggested_display_precision=0,
+        entity_category=EntityCategory.DIAGNOSTIC,
+    ),
+)
+
 MODULE_SENSOR_DESCRIPTIONS: tuple[NepViewerSensorEntityDescription[Module], ...] = (
     NepViewerSensorEntityDescription(
         key="current_power",
@@ -146,12 +193,14 @@ async def async_setup_entry(
     coordinator = entry.runtime_data
     device_registry = dr.async_get(hass)
     known_identifiers: set[str] = set()
+    # Devices whose parameters are known, which can take more than one update
+    known_parameters: set[str] = set()
 
     @callback
     def _async_add_new_entities() -> None:
         """Add the entities of new sites, devices, and panels."""
         # Hardware that was removed is added again if it comes back
-        known_identifiers.intersection_update(
+        registered = {
             identifier
             for device_entry in (
                 *dr.async_entries_for_config_entry(device_registry, entry.entry_id),
@@ -161,7 +210,9 @@ async def async_setup_entry(
             )
             for domain, identifier in device_entry.identifiers
             if domain == DOMAIN
-        )
+        }
+        known_identifiers.intersection_update(registered)
+        known_parameters.intersection_update(registered)
 
         entities: list[SensorEntity] = []
         for site in coordinator.sites:
@@ -183,6 +234,16 @@ async def async_setup_entry(
                     NepViewerLastReportedSensorEntity(
                         coordinator, device, LAST_REPORTED_DESCRIPTION
                     )
+                )
+            if device.sn not in known_parameters and (
+                parameters := coordinator.parameters.get(device.sn)
+            ):
+                known_parameters.add(device.sn)
+                names = {parameter.name for parameter in parameters}
+                entities.extend(
+                    NepViewerParameterSensorEntity(coordinator, device.sn, description)
+                    for description in PARAMETER_SENSOR_DESCRIPTIONS
+                    if description.parameter in names
                 )
             for module in coordinator.data.device_modules.get(device.sn, {}).values():
                 if module.plc_sn in known_identifiers:
@@ -209,9 +270,14 @@ class NepViewerSiteSensorEntity(NepViewerEntity, SensorEntity):
     @property
     @override
     def available(self) -> bool:
-        """Return if the site is reporting."""
-        return super().available and self.coordinator.is_site_reporting(
-            self._identifier
+        """Return if the site is listed, and reporting for a measurement."""
+        return (
+            super().available
+            and self._identifier in self.coordinator.data.site_overviews
+            and (
+                self.entity_description.state_class is not SensorStateClass.MEASUREMENT
+                or self.coordinator.is_site_reporting(self._identifier)
+            )
         )
 
     @property
@@ -241,8 +307,15 @@ class NepViewerDeviceSensorEntity(NepViewerEntity, SensorEntity):
     @property
     @override
     def available(self) -> bool:
-        """Return if the device is reporting."""
-        return super().available and self.coordinator.is_device_reporting(self._device)
+        """Return if the device is listed, and reporting for a measurement."""
+        return (
+            super().available
+            and self._identifier in self.coordinator.data.device_overviews
+            and (
+                self.entity_description.state_class is not SensorStateClass.MEASUREMENT
+                or self.coordinator.is_device_reporting(self._device)
+            )
+        )
 
     @property
     @override
@@ -282,6 +355,48 @@ class NepViewerLastReportedSensorEntity(NepViewerEntity, SensorEntity):
         return self.coordinator.last_reported(self._device)
 
 
+class NepViewerParameterSensorEntity(NepViewerEntity, SensorEntity):
+    """A sensor for a parameter that a gateway or microinverter reports."""
+
+    entity_description: NepViewerParameterSensorEntityDescription
+
+    def __init__(
+        self,
+        coordinator: NepViewerCoordinator,
+        identifier: str,
+        description: NepViewerParameterSensorEntityDescription,
+    ) -> None:
+        """Initialize the entity, so the coordinator reads its parameter."""
+        super().__init__(
+            coordinator, identifier, description, (identifier, description.parameter)
+        )
+
+    @property
+    @override
+    def available(self) -> bool:
+        """Return if the readings were fetched, which needs the site's time zone."""
+        return (
+            super().available
+            and self._identifier in self.coordinator.data.device_readings
+        )
+
+    @property
+    @override
+    def native_value(self) -> float | None:
+        """Return the last value, converted from the unit NEPViewer reports."""
+        reading = self.coordinator.data.device_readings[self._identifier].get(
+            self.entity_description.parameter
+        )
+        # The last point of the chart stays if only the chart stops
+        if reading is None or dt_util.utcnow() - reading.time > REPORT_TIMEOUT:
+            return None
+        return UNIT_CONVERTERS[self.entity_description.device_class].convert(
+            reading.value,
+            reading.unit,
+            self.entity_description.native_unit_of_measurement,
+        )
+
+
 class NepViewerModuleSensorEntity(NepViewerEntity, SensorEntity):
     """A sensor entity for a single panel (PLC module) of a microinverter."""
 
@@ -311,12 +426,15 @@ class NepViewerModuleSensorEntity(NepViewerEntity, SensorEntity):
     @property
     @override
     def available(self) -> bool:
-        """Return if the panel is reporting."""
+        """Return if the panel is listed, and reporting for a measurement."""
         return (
             super().available
-            and self.coordinator.is_device_reporting(self._device)
             and self._identifier
             in self.coordinator.data.device_modules.get(self._device.sn, {})
+            and (
+                self.entity_description.state_class is not SensorStateClass.MEASUREMENT
+                or self.coordinator.is_device_reporting(self._device)
+            )
         )
 
     @property

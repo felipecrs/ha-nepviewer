@@ -1,5 +1,6 @@
 """Diagnostics support for NEPViewer."""
 
+from dataclasses import asdict
 from typing import Any
 
 from homeassistant.components.diagnostics import async_redact_data
@@ -58,6 +59,16 @@ async def async_get_config_entry_diagnostics(
                         module.raw_data
                         for module in data.device_modules.get(device.sn, {}).values()
                     ],
+                    "parameters": [
+                        parameter.raw_data
+                        for parameter in coordinator.parameters.get(device.sn, [])
+                    ],
+                    "readings": {
+                        name: asdict(reading)
+                        for name, reading in data.device_readings.get(
+                            device.sn, {}
+                        ).items()
+                    },
                 }
                 for device in coordinator.devices
             ],

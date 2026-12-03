@@ -34,6 +34,46 @@
           }),
           'totalNow': 1500.0,
         }),
+        'parameters': list([
+          dict({
+            'name': 'Production',
+            'unit': 'W',
+          }),
+          dict({
+            'name': 'AC Voltage',
+            'unit': 'V',
+          }),
+          dict({
+            'name': 'AC Frequency',
+            'unit': 'Hz',
+          }),
+          dict({
+            'name': 'Temperature',
+            'unit': '°C',
+          }),
+        ]),
+        'readings': dict({
+          'AC Frequency': dict({
+            'time': '2026-11-25T15:00:00+00:00',
+            'unit': 'Hz',
+            'value': 60.1,
+          }),
+          'AC Voltage': dict({
+            'time': '2026-11-25T15:00:00+00:00',
+            'unit': 'V',
+            'value': 230,
+          }),
+          'Production': dict({
+            'time': '2026-11-25T15:00:00+00:00',
+            'unit': 'W',
+            'value': 1500,
+          }),
+          'Temperature': dict({
+            'time': '2026-11-25T15:00:00+00:00',
+            'unit': '°C',
+            'value': 45,
+          }),
+        }),
         'reporting': True,
       }),
     ]),

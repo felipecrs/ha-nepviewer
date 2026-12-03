@@ -9,6 +9,8 @@ from aionepviewer import (
     AuthData,
     Device,
     DeviceStatisticsOverview,
+    ParameterReading,
+    PowerParameter,
     Site,
     SiteDetail,
     SiteModulesData,
@@ -87,4 +89,19 @@ def mock_nepviewer() -> Generator[MagicMock]:
         mock_client.get_site_detail.return_value = SiteDetail(
             load_json_object_fixture("site_detail.json", DOMAIN)
         )
+        mock_client.get_device_power_parameters.return_value = [
+            PowerParameter(parameter)
+            for parameter in load_json_object_fixture(
+                "device_power_parameters.json", DOMAIN
+            )["list"]
+        ]
+        mock_client.get_device_parameter_readings.return_value = {
+            name: ParameterReading(value=value, unit=unit, time=LAST_REPORTED)
+            for name, value, unit in (
+                ("Production", 1500, "W"),
+                ("AC Voltage", 230, "V"),
+                ("AC Frequency", 60.1, "Hz"),
+                ("Temperature", 45, "°C"),
+            )
+        }
         yield mock_client

@@ -160,14 +160,14 @@ So the integration marks the sensors of live measurements as unavailable when th
 
 | Sensors | Unavailable when |
 | --- | --- |
-| **Current power**, **AC voltage**, **AC frequency**, and **Temperature** of a gateway or microinverter, and **Current power** of its panels | The device hasn't reported for 90 minutes. |
-| **Current power** of a site | None of its gateways and microinverters has reported for 90 minutes. |
+| **Current power**, **AC voltage**, **AC frequency**, and **Temperature** of a gateway or microinverter, and **Current power** of its panels | The device hasn't reported for 90 minutes, or has never reported. |
+| **Current power** of a site | None of its gateways and microinverters has reported in the last 90 minutes. |
 
 Microinverters stop reporting every night, so these sensors are unavailable from 90 minutes after the last report of the evening until the first report of the morning.
 **Energy today**, **Lifetime energy**, and **Last reported** stay available with the last values in NEPViewer.
 
 The **AC voltage**, **AC frequency**, and **Temperature** sensors are unknown while the device reports, but NEPViewer has no reading of them from the last 90 minutes.
-They are also unavailable while the time zone of the site is unknown, because the times of their readings depend on it. If NEPViewer returns a time zone that Home Assistant doesn't know, the log shows a warning.
+While the time zone of the site is unknown, the integration can't tell when a device last reported. **Last reported** is then unknown, **Current power** keeps the last value in NEPViewer, and the **AC voltage**, **AC frequency**, and **Temperature** sensors are unavailable, because the times of their readings depend on it. If NEPViewer returns a time zone that Home Assistant doesn't know, the log shows a warning.
 
 ## Reconfiguration
 

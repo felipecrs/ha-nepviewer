@@ -265,9 +265,12 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
 
     def _is_reporting(self, device: Device, overview: DeviceStatisticsOverview) -> bool:
         """Return if the overview is recent enough to be trusted."""
-        if (reported := self._last_reported(device, overview)) is None:
+        # Without the time zone of the site, the report time can't be read
+        if self._time_zones.get(device.sid) is None:
             return True
-        return dt_util.utcnow() - reported <= REPORT_TIMEOUT
+        # A device that never reported has no report time
+        reported = self._last_reported(device, overview)
+        return reported is not None and dt_util.utcnow() - reported <= REPORT_TIMEOUT
 
     def last_reported(self, device: Device) -> datetime | None:
         """Return when the device last reported to the cloud."""

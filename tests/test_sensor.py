@@ -284,10 +284,10 @@ async def test_one_device_not_reporting(
 
 
 @pytest.mark.parametrize(
-    ("overview", "site_detail"),
+    ("overview", "site_detail", "power"),
     [
-        pytest.param({"lastUpdateTime": 0}, {}, id="no_timestamp"),
-        pytest.param({}, {"timezone": ""}, id="no_time_zone"),
+        pytest.param({"lastUpdateTime": 0}, {}, STATE_UNAVAILABLE, id="never_reported"),
+        pytest.param({}, {"timezone": ""}, "1500.0", id="no_time_zone"),
     ],
 )
 async def test_unknown_last_reported(
@@ -297,8 +297,9 @@ async def test_unknown_last_reported(
     caplog: pytest.LogCaptureFixture,
     overview: dict[str, int],
     site_detail: dict[str, str],
+    power: str,
 ) -> None:
-    """Test that values are kept when the report time is unknown."""
+    """Test a device that never reported, and a time zone that can't be loaded."""
     mock_nepviewer.get_device_statistics_overview.return_value.raw_data.update(overview)
     mock_nepviewer.get_site_detail.return_value.raw_data.update(site_detail)
     mock_config_entry.add_to_hass(hass)
@@ -306,12 +307,12 @@ async def test_unknown_last_reported(
     await hass.async_block_till_done()
 
     assert hass.states.get(LAST_REPORTED_ENTITY_ID).state == STATE_UNKNOWN
-    assert hass.states.get(DEVICE_ENTITY_ID).state == "1500.0"
-    # Only a time zone that can't be loaded hides the parameters
+    # Without a time zone, the report time can't be read, so the values are kept
+    assert hass.states.get(DEVICE_ENTITY_ID).state == power
+    assert hass.states.get(SITE_ENTITY_ID).state == power
+    mock_nepviewer.get_device_parameter_readings.assert_not_called()
+    assert hass.states.get(VOLTAGE_ENTITY_ID).state == STATE_UNAVAILABLE
     assert ("Unknown time zone" in caplog.text) == bool(site_detail)
-    assert (hass.states.get(VOLTAGE_ENTITY_ID).state == STATE_UNAVAILABLE) == bool(
-        site_detail
-    )
 
 
 async def test_site_detail_retried(

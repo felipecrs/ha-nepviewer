@@ -166,7 +166,7 @@ So the integration marks the sensors of live measurements as unavailable when th
 Microinverters stop reporting every night, so these sensors are unavailable from 90 minutes after the last report of the evening until the first report of the morning.
 **Energy today**, **Lifetime energy**, and **Last reported** stay available with the last values in NEPViewer.
 
-The **AC voltage**, **AC frequency**, and **Temperature** sensors are unknown while the device reports, but NEPViewer doesn't have a reading of them for the day yet.
+The **AC voltage**, **AC frequency**, and **Temperature** sensors are unknown while the device reports, but NEPViewer has no reading of them from the last 90 minutes.
 
 ## Reconfiguration
 

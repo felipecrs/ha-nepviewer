@@ -26,10 +26,11 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import ChildDeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import EnergyConverter, PowerConverter
 
 from .const import DOMAIN
-from .coordinator import NepViewerConfigEntry, NepViewerCoordinator
+from .coordinator import REPORT_TIMEOUT, NepViewerConfigEntry, NepViewerCoordinator
 from .entity import NepViewerEntity
 
 PARALLEL_UPDATES = 0
@@ -342,14 +343,28 @@ class NepViewerParameterSensorEntity(NepViewerEntity, SensorEntity):
 
     entity_description: NepViewerParameterSensorEntityDescription
 
+    def __init__(
+        self,
+        coordinator: NepViewerCoordinator,
+        identifier: str,
+        description: NepViewerParameterSensorEntityDescription,
+    ) -> None:
+        """Initialize the entity, so the coordinator reads its parameter."""
+        super().__init__(coordinator, identifier, description)
+        self.coordinator_context = (identifier, description.parameter)
+
     @property
     @override
     def available(self) -> bool:
         """Return if the device reported the parameter recently."""
+        reading = self.coordinator.data.device_readings.get(self._identifier, {}).get(
+            self.entity_description.parameter
+        )
+        # The last reading of the day stays after the device stops reporting
         return (
             super().available
-            and self.entity_description.parameter
-            in self.coordinator.data.device_readings.get(self._identifier, {})
+            and reading is not None
+            and dt_util.utcnow() - reading.time <= REPORT_TIMEOUT
         )
 
     @property

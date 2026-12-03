@@ -284,6 +284,7 @@ async def test_unknown_last_reported(
     assert hass.states.get(DEVICE_ENTITY_ID).state == "1500.0"
 
 
+@pytest.mark.usefixtures("entity_registry_enabled_by_default")
 async def test_site_detail_retried(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
@@ -296,6 +297,9 @@ async def test_site_detail_retried(
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
     assert hass.states.get(LAST_REPORTED_ENTITY_ID).state == STATE_UNKNOWN
+    # Without the time zone of the site, there's no day to read
+    mock_nepviewer.get_device_parameter_readings.assert_not_called()
+    assert hass.states.get(VOLTAGE_ENTITY_ID).state == STATE_UNAVAILABLE
 
     mock_nepviewer.get_site_detail.side_effect = None
     for _ in range(2):
@@ -303,6 +307,7 @@ async def test_site_detail_retried(
         async_fire_time_changed(hass)
         await hass.async_block_till_done()
     assert hass.states.get(LAST_REPORTED_ENTITY_ID).state == LAST_REPORTED.isoformat()
+    assert hass.states.get(VOLTAGE_ENTITY_ID).state == "230"
     assert mock_nepviewer.get_site_detail.call_count == 2
 
 
@@ -351,13 +356,14 @@ async def test_reported_units(
         assert hass.states.get(entity_id).state == state, entity_id
 
 
-@pytest.mark.usefixtures("mock_nepviewer")
 async def test_parameter_sensors_disabled_by_default(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
+    mock_nepviewer: MagicMock,
     entity_registry: er.EntityRegistry,
+    freezer: FrozenDateTimeFactory,
 ) -> None:
-    """Test that the sensors for device parameters are disabled by default."""
+    """Test that the parameter sensors are disabled by default, and not read then."""
     mock_config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
@@ -365,6 +371,12 @@ async def test_parameter_sensors_disabled_by_default(
     for entity_id in PARAMETER_ENTITY_IDS:
         entry = entity_registry.async_get(entity_id)
         assert entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION, entity_id
+
+    freezer.tick(SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    # Only the first refresh, before any sensor listens
+    assert mock_nepviewer.get_device_parameter_readings.call_count == 1
 
 
 @pytest.mark.usefixtures("entity_registry_enabled_by_default")
@@ -396,6 +408,8 @@ async def test_parameter_readings_requests(
     freezer: FrozenDateTimeFactory,
 ) -> None:
     """Test that readings are of the day at the site, and parameters are fetched once."""
+    # A day ahead of the site
+    await hass.config.async_set_time_zone("Asia/Tokyo")
     mock_nepviewer.get_device_parameter_readings.return_value = {}
     mock_config_entry.add_to_hass(hass)
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
@@ -407,9 +421,10 @@ async def test_parameter_readings_requests(
 
     assert mock_nepviewer.get_device_power_parameters.call_count == 1
     assert mock_nepviewer.get_device_parameter_readings.call_count == 2
+    # Only the parameters that sensors use, without the production
     mock_nepviewer.get_device_parameter_readings.assert_called_with(
         "TEST_SN",
-        mock_nepviewer.get_device_power_parameters.return_value,
+        mock_nepviewer.get_device_power_parameters.return_value[1:],
         date(2026, 11, 25),
         ZoneInfo("America/Sao_Paulo"),
     )

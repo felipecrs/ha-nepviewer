@@ -1,5 +1,6 @@
 """DataUpdateCoordinator for the NEPViewer integration."""
 
+from collections import defaultdict
 from collections.abc import Generator
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -55,7 +56,7 @@ class NepViewerData:
     device_overviews: dict[str, DeviceStatisticsOverview]
     # Outer key: device sn. Inner key: module plc_sn.
     device_modules: dict[str, dict[str, Module]]
-    # Outer key: device sn. Inner key: parameter name. Only recent readings.
+    # Outer key: device sn. Inner key: parameter name. Only the parameters in use.
     device_readings: dict[str, dict[str, ParameterReading]]
 
 
@@ -142,6 +143,11 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                     device_modules[device_entry.sn] = {
                         module.plc_sn: module for module in device_entry.modules
                     }
+            # Disabled sensors don't listen, so only the parameters in use are read.
+            # Nothing listens yet on the first refresh, so it reads them all.
+            in_use: defaultdict[str, set[str]] = defaultdict(set)
+            for sn, name in self.async_contexts():
+                in_use[sn].add(name)
             device_readings: dict[str, dict[str, ParameterReading]] = {}
             for device in devices:
                 if (parameters := self.parameters.get(device.sn)) is None:
@@ -149,7 +155,10 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                         device.sn
                     )
                     self.parameters[device.sn] = parameters
-                if (time_zone := self._time_zones.get(device.sid)) is None:
+                if self.data is not None:
+                    parameters = [p for p in parameters if p.name in in_use[device.sn]]
+                time_zone = self._time_zones.get(device.sid)
+                if not parameters or time_zone is None:
                     continue
                 try:
                     readings = await self._client.get_device_parameter_readings(
@@ -160,13 +169,8 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                     )
                 except NepConnectionError, NepApiError:
                     _LOGGER.debug("Could not fetch the readings of %s", device.sn)
-                    continue
-                # The last reading of the day stays after the device stops reporting
-                device_readings[device.sn] = {
-                    name: reading
-                    for name, reading in readings.items()
-                    if dt_util.utcnow() - reading.time <= REPORT_TIMEOUT
-                }
+                else:
+                    device_readings[device.sn] = readings
 
         self.sites = sites
         self.devices = devices

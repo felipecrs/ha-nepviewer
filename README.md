@@ -167,7 +167,7 @@ Microinverters stop reporting every night, so these sensors are unavailable from
 **Energy today**, **Lifetime energy**, and **Last reported** stay available with the last values in NEPViewer.
 
 The **AC voltage**, **AC frequency**, and **Temperature** sensors are unknown while the device reports, but NEPViewer has no reading of them from the last 90 minutes.
-While the time zone of the site is unknown, the integration can't tell when a device last reported. **Last reported** is then unknown, **Current power** keeps the last value in NEPViewer, and the **AC voltage**, **AC frequency**, and **Temperature** sensors are unavailable, because the times of their readings depend on it. If NEPViewer returns a time zone that Home Assistant doesn't know, the log shows a warning.
+While the time zone of the site is unknown, the integration can't tell when a device last reported. **Last reported** is then unknown, **Current power** of a device that has reported keeps the last value in NEPViewer, and the **AC voltage**, **AC frequency**, and **Temperature** sensors are unavailable, because the times of their readings depend on it. If NEPViewer returns a time zone that Home Assistant doesn't know, the log shows a warning.
 
 ## Reconfiguration
 

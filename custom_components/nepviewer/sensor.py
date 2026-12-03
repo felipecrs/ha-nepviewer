@@ -26,11 +26,10 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.device_registry import ChildDeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
-from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import EnergyConverter, PowerConverter
 
 from .const import DOMAIN
-from .coordinator import REPORT_TIMEOUT, NepViewerConfigEntry, NepViewerCoordinator
+from .coordinator import NepViewerConfigEntry, NepViewerCoordinator
 from .entity import NepViewerEntity
 
 PARALLEL_UPDATES = 0
@@ -241,7 +240,7 @@ async def async_setup_entry(
                 known_parameters.add(device.sn)
                 names = {parameter.name for parameter in parameters}
                 entities.extend(
-                    NepViewerParameterSensorEntity(coordinator, device.sn, description)
+                    NepViewerParameterSensorEntity(coordinator, device, description)
                     for description in PARAMETER_SENSOR_DESCRIPTIONS
                     if description.parameter in names
                 )
@@ -270,9 +269,14 @@ class NepViewerSiteSensorEntity(NepViewerEntity, SensorEntity):
     @property
     @override
     def available(self) -> bool:
-        """Return if the site is reporting."""
-        return super().available and self.coordinator.is_site_reporting(
-            self._identifier
+        """Return if the site is listed, and reporting for a measurement."""
+        if self.entity_description.state_class is SensorStateClass.MEASUREMENT:
+            return super().available and self.coordinator.is_site_reporting(
+                self._identifier
+            )
+        return (
+            super().available
+            and self._identifier in self.coordinator.data.site_overviews
         )
 
     @property
@@ -302,8 +306,15 @@ class NepViewerDeviceSensorEntity(NepViewerEntity, SensorEntity):
     @property
     @override
     def available(self) -> bool:
-        """Return if the device is reporting."""
-        return super().available and self.coordinator.is_device_reporting(self._device)
+        """Return if the device is listed, and reporting for a measurement."""
+        if self.entity_description.state_class is SensorStateClass.MEASUREMENT:
+            return super().available and self.coordinator.is_device_reporting(
+                self._device
+            )
+        return (
+            super().available
+            and self._identifier in self.coordinator.data.device_overviews
+        )
 
     @property
     @override
@@ -351,35 +362,34 @@ class NepViewerParameterSensorEntity(NepViewerEntity, SensorEntity):
     def __init__(
         self,
         coordinator: NepViewerCoordinator,
-        identifier: str,
+        device: Device,
         description: NepViewerParameterSensorEntityDescription,
     ) -> None:
         """Initialize the entity, so the coordinator reads its parameter."""
         super().__init__(
-            coordinator, identifier, description, (identifier, description.parameter)
+            coordinator, device.sn, description, (device.sn, description.parameter)
         )
+        self._device = device
 
     @property
     @override
     def available(self) -> bool:
-        """Return if the device reported the parameter recently."""
-        reading = self.coordinator.data.device_readings.get(self._identifier, {}).get(
-            self.entity_description.parameter
-        )
-        # The last reading of the day stays after the device stops reporting
+        """Return if the device is reporting, and its readings were fetched."""
         return (
             super().available
-            and reading is not None
-            and dt_util.utcnow() - reading.time <= REPORT_TIMEOUT
+            and self.coordinator.is_device_reporting(self._device)
+            and self._identifier in self.coordinator.data.device_readings
         )
 
     @property
     @override
-    def native_value(self) -> float:
+    def native_value(self) -> float | None:
         """Return the last value, converted from the unit NEPViewer reports."""
-        reading = self.coordinator.data.device_readings[self._identifier][
+        reading = self.coordinator.data.device_readings[self._identifier].get(
             self.entity_description.parameter
-        ]
+        )
+        if reading is None:
+            return None
         return UNIT_CONVERTERS[self.entity_description.device_class].convert(
             reading.value,
             reading.unit,
@@ -416,12 +426,15 @@ class NepViewerModuleSensorEntity(NepViewerEntity, SensorEntity):
     @property
     @override
     def available(self) -> bool:
-        """Return if the panel is reporting."""
+        """Return if the panel is listed, and reporting for a measurement."""
         return (
             super().available
-            and self.coordinator.is_device_reporting(self._device)
             and self._identifier
             in self.coordinator.data.device_modules.get(self._device.sn, {})
+            and (
+                self.entity_description.state_class is not SensorStateClass.MEASUREMENT
+                or self.coordinator.is_device_reporting(self._device)
+            )
         )
 
     @property

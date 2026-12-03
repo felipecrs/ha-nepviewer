@@ -91,27 +91,47 @@ You can use the **Energy today** and **Lifetime energy** sensors as solar produc
 > [!TIP]
 > You don't need to edit YAML to use these examples. Copy a YAML snippet from this page, open the visual automation editor in Home Assistant, and press Ctrl+V (or Cmd+V on Mac). Home Assistant converts the pasted YAML into the visual editor format.
 
-### Automation: Get notified when a microinverter stops reporting
+### Automation: Get notified when a microinverter stops reporting during the day
 
-A microinverter that stops reporting can mean a power outage or a lost internet connection, and NEPViewer keeps showing its last values.
-Get a notification when its sensors become unavailable, unless the whole integration is unavailable, for example because NEPViewer itself is down.
+A microinverter that stops reporting during the day can mean a power outage or a lost internet connection, and NEPViewer keeps showing its last values.
+Microinverters also stop reporting every night, so this automation only notifies while the sun is more than 10° above the horizon. When the sun gets there in the morning, it also checks that the microinverter started reporting again. It doesn't notify when the whole integration is unavailable, for example because NEPViewer itself is down.
 
-- **Trigger**: Entity: **State changed**: **Current power** of the microinverter changes to **Unavailable**, for at least 5 minutes
-- **Condition**: Building blocks: **Not**, with Entity: **State**: **Last reported** of the microinverter is **Unavailable**
+- **Triggers**:
+  - Entity: **State changed**: **Current power** of the microinverter changes to **Unavailable**, for at least 5 minutes
+  - Sun: **Sun elevation crossed threshold**: above 10°
+- **Conditions**:
+  - Entity: **State**: **Current power** of the microinverter is **Unavailable**
+  - Sun: **Sun elevation**: above 10°
+  - Building blocks: **Not**, with Entity: **State**: **Last reported** of the microinverter is **Unavailable**
 - **Action**: Notifications: **Send a persistent notification**
 
 <details>
-<summary>YAML example for a notification when a microinverter stops reporting</summary>
+<summary>YAML example for a notification when a microinverter stops reporting during the day</summary>
 
 ```yaml
-alias: Notify when a microinverter stops reporting
+alias: Notify when a microinverter stops reporting during the day
 triggers:
   - trigger: state
     entity_id: sensor.microinverter_current_power
     to: unavailable
     for:
       minutes: 5
+  - trigger: sun.elevation_crossed_threshold
+    options:
+      threshold:
+        type: above
+        value:
+          number: 10
 conditions:
+  - condition: state
+    entity_id: sensor.microinverter_current_power
+    state: unavailable
+  - condition: sun.elevation
+    options:
+      threshold:
+        type: above
+        value:
+          number: 10
   - condition: not
     conditions:
       - condition: state
@@ -121,7 +141,7 @@ actions:
   - action: notify.persistent_notification
     data:
       title: Microinverter stopped reporting
-      message: The microinverter stopped reporting to NEPViewer. Check its power and internet connection.
+      message: The microinverter stopped reporting to NEPViewer during the day. Check its power and internet connection.
 ```
 
 </details>
@@ -135,14 +155,17 @@ At every update, it also retrieves the sites, gateways, and microinverters in yo
 - Sites, gateways, and microinverters that are no longer in your NEPViewer account are removed from Home Assistant, together with their panels and sensors.
 
 NEPViewer keeps returning the last values of a device that stopped reporting, for example during a power outage.
-So the integration marks devices as unavailable when they stop reporting:
+So the integration marks the sensors of live measurements as unavailable when their device stops reporting:
 
-| Device | Unavailable when |
+| Sensors | Unavailable when |
 | --- | --- |
-| **Gateway or microinverter**, and its panels | The device hasn't reported for 90 minutes, or for 24 hours if its last reported power was 0 W, as is normal at night. |
-| **Site** | All its gateways and microinverters are unavailable. |
+| **Current power**, **AC voltage**, **AC frequency**, and **Temperature** of a gateway or microinverter, and **Current power** of its panels | The device hasn't reported for 90 minutes. |
+| **Current power** of a site | None of its gateways and microinverters has reported for 90 minutes. |
 
-The **AC voltage**, **AC frequency**, and **Temperature** sensors are unavailable when the device hasn't reported them for 90 minutes, even if its last reported power was 0 W. At night, they are unavailable from 90 minutes after the device stops producing until it reports again in the morning.
+Microinverters stop reporting every night, so these sensors are unavailable from 90 minutes after the last report of the evening until the first report of the morning.
+**Energy today**, **Lifetime energy**, and **Last reported** stay available with the last values in NEPViewer.
+
+The **AC voltage**, **AC frequency**, and **Temperature** sensors are unknown while the device reports, but NEPViewer doesn't have a reading of them for the day yet.
 
 ## Reconfiguration
 
@@ -172,8 +195,6 @@ If the name of the entry is still the old email address, it changes to the new o
 
 ### Reported values
 
-- If the last power that a device reported in the evening isn't 0 W, the device becomes unavailable 90 minutes later, until NEPViewer resets the power at midnight.
-- If a device stops reporting and the day ends, NEPViewer resets its power to 0 W. The device then shows 0 W until it hasn't reported for 24 hours.
 - If only some of the devices of a site stop reporting, the values of the site still include their last values.
 
 ### Hardware changes
@@ -254,14 +275,15 @@ Home Assistant can't reach the NEPViewer cloud.
 </details>
 
 <details>
-<summary>A microinverter is unavailable</summary>
+<summary>The current power of a microinverter is unavailable during the day</summary>
 
-### Symptom: A gateway or microinverter is unavailable, but **Last reported** is available
+### Symptom: The **Current power** of a gateway or microinverter is unavailable during the day
 
 #### Description
 
-The device stopped sending data to NEPViewer, for example because of a power outage or a problem with its internet connection.
+The device hasn't sent data to NEPViewer for 90 minutes, for example because of a power outage or a problem with its internet connection.
 The NEPViewer website can still show the device as online.
+At night, this is normal: microinverters stop reporting when there is no sunlight.
 
 #### Resolution
 

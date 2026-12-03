@@ -40,9 +40,8 @@ _LOGGER = logging.getLogger(__name__)
 SCAN_INTERVAL = timedelta(minutes=5)
 
 # Inverters normally report every few minutes, but gaps of an hour are common.
+# They also stop reporting every night, so they're offline until the morning.
 REPORT_TIMEOUT = timedelta(minutes=90)
-# Inverters do not report at night, after a last report of 0 W.
-IDLE_REPORT_TIMEOUT = timedelta(days=1)
 
 type NepViewerConfigEntry = ConfigEntry[NepViewerCoordinator]
 
@@ -161,7 +160,12 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
                         p for p in parameters if (device.sn, p.name) in in_use
                     ]
                 time_zone = self._time_zones.get(device.sid)
-                if not parameters or time_zone is None:
+                # The sensors of a device that isn't reporting are unavailable anyway
+                if (
+                    not parameters
+                    or time_zone is None
+                    or not self._is_reporting(device, device_overviews[device.sn])
+                ):
                     continue
                 try:
                     readings = await self._client.get_device_parameter_readings(
@@ -257,8 +261,7 @@ class NepViewerCoordinator(DataUpdateCoordinator[NepViewerData]):
         """Return if the overview is recent enough to be trusted."""
         if (reported := self._last_reported(device, overview)) is None:
             return True
-        timeout = REPORT_TIMEOUT if overview.total_now else IDLE_REPORT_TIMEOUT
-        return dt_util.utcnow() - reported <= timeout
+        return dt_util.utcnow() - reported <= REPORT_TIMEOUT
 
     def last_reported(self, device: Device) -> datetime | None:
         """Return when the device last reported to the cloud."""

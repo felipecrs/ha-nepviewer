@@ -46,6 +46,13 @@ PARAMETER_ENTITY_IDS = (
     "sensor.test_device_temperature",
 )
 VOLTAGE_ENTITY_ID = PARAMETER_ENTITY_IDS[0]
+ENERGY_ENTITY_IDS = (
+    "sensor.test_site_energy_today",
+    "sensor.test_site_lifetime_energy",
+    "sensor.test_device_energy_today",
+    "sensor.test_device_lifetime_energy",
+    "sensor.test_device_panel_1_energy_today",
+)
 
 
 @pytest.mark.usefixtures("mock_nepviewer")
@@ -182,11 +189,7 @@ async def test_session_rejected(
 
 
 @pytest.mark.parametrize(
-    ("power", "timeout"),
-    [
-        pytest.param(1500.0, timedelta(minutes=90), id="producing"),
-        pytest.param(0.0, timedelta(days=1), id="idle"),
-    ],
+    "power", [pytest.param(1500.0, id="producing"), pytest.param(0.0, id="night")]
 )
 async def test_not_reporting(
     hass: HomeAssistant,
@@ -195,9 +198,8 @@ async def test_not_reporting(
     freezer: FrozenDateTimeFactory,
     caplog: pytest.LogCaptureFixture,
     power: float,
-    timeout: timedelta,
 ) -> None:
-    """Test that sensors are unavailable while the inverter does not report."""
+    """Test that measurements are unavailable while the inverter doesn't report."""
     caplog.set_level(logging.INFO)
     overview = mock_nepviewer.get_device_statistics_overview.return_value
     overview.raw_data["totalNow"] = power
@@ -205,22 +207,37 @@ async def test_not_reporting(
     await hass.config_entries.async_setup(mock_config_entry.entry_id)
     await hass.async_block_till_done()
 
-    freezer.move_to(LAST_REPORTED + timeout - timedelta(minutes=1))
+    freezer.move_to(LAST_REPORTED + REPORT_TIMEOUT - timedelta(minutes=1))
     async_fire_time_changed(hass)
     await hass.async_block_till_done()
     assert hass.states.get(SITE_ENTITY_ID).state == "1500.0"
     assert hass.states.get(DEVICE_ENTITY_ID).state == str(power)
     assert hass.states.get(PANEL_ENTITY_ID).state == "750.0"
+    assert hass.states.get(VOLTAGE_ENTITY_ID).state == "230"
 
     for _ in range(2):
         freezer.tick(SCAN_INTERVAL)
         async_fire_time_changed(hass)
         await hass.async_block_till_done()
-    assert hass.states.get(SITE_ENTITY_ID).state == STATE_UNAVAILABLE
-    assert hass.states.get(DEVICE_ENTITY_ID).state == STATE_UNAVAILABLE
-    assert hass.states.get(PANEL_ENTITY_ID).state == STATE_UNAVAILABLE
+    for entity_id in (
+        SITE_ENTITY_ID,
+        DEVICE_ENTITY_ID,
+        PANEL_ENTITY_ID,
+        *PARAMETER_ENTITY_IDS,
+    ):
+        assert hass.states.get(entity_id).state == STATE_UNAVAILABLE, entity_id
+    # NEPViewer still has the energy produced and when the device last reported
+    for entity_id in ENERGY_ENTITY_IDS:
+        assert hass.states.get(entity_id).state != STATE_UNAVAILABLE, entity_id
     assert hass.states.get(LAST_REPORTED_ENTITY_ID).state == LAST_REPORTED.isoformat()
     assert caplog.text.count("Test Device stopped reporting to NEPViewer") == 1
+
+    # No readings are requested while the device doesn't report
+    readings_requests = mock_nepviewer.get_device_parameter_readings.call_count
+    freezer.tick(SCAN_INTERVAL)
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+    assert mock_nepviewer.get_device_parameter_readings.call_count == readings_requests
 
     overview.raw_data["lastUpdateTime"] = api_timestamp(dt_util.utcnow())
     freezer.tick(SCAN_INTERVAL)
@@ -229,6 +246,7 @@ async def test_not_reporting(
     assert hass.states.get(SITE_ENTITY_ID).state == "1500.0"
     assert hass.states.get(DEVICE_ENTITY_ID).state == str(power)
     assert hass.states.get(PANEL_ENTITY_ID).state == "750.0"
+    assert hass.states.get(VOLTAGE_ENTITY_ID).state == "230"
     assert caplog.text.count("Test Device is reporting to NEPViewer again") == 1
 
 
@@ -424,7 +442,8 @@ async def test_parameters_not_reported(
     assert hass.states.get("sensor.test_device_temperature").state == "45"
 
 
-@pytest.mark.freeze_time(datetime(2026, 11, 26, 1, tzinfo=UTC))
+# Noon at the site, and already the next day in Tokyo
+@pytest.mark.freeze_time(datetime(2026, 11, 25, 15, 30, tzinfo=UTC))
 async def test_parameter_readings_requests(
     hass: HomeAssistant,
     mock_config_entry: MockConfigEntry,
@@ -452,36 +471,9 @@ async def test_parameter_readings_requests(
         date(2026, 11, 25),
         ZoneInfo("America/Sao_Paulo"),
     )
-    # Without readings
+    # The device reports, but has no readings yet
     for entity_id in PARAMETER_ENTITY_IDS:
-        assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
-
-
-async def test_parameter_readings_outdated(
-    hass: HomeAssistant,
-    mock_config_entry: MockConfigEntry,
-    mock_nepviewer: MagicMock,
-    freezer: FrozenDateTimeFactory,
-) -> None:
-    """Test that the last readings of the day become unavailable at night."""
-    overview = mock_nepviewer.get_device_statistics_overview.return_value
-    overview.raw_data["totalNow"] = 0.0
-    mock_config_entry.add_to_hass(hass)
-    await hass.config_entries.async_setup(mock_config_entry.entry_id)
-    await hass.async_block_till_done()
-
-    freezer.move_to(LAST_REPORTED + REPORT_TIMEOUT)
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
-    assert hass.states.get(VOLTAGE_ENTITY_ID).state == "230"
-
-    freezer.tick(SCAN_INTERVAL)
-    async_fire_time_changed(hass)
-    await hass.async_block_till_done()
-    for entity_id in PARAMETER_ENTITY_IDS:
-        assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
-    # A device that reported 0 W is idle at night, not gone
-    assert hass.states.get(DEVICE_ENTITY_ID).state == "0.0"
+        assert hass.states.get(entity_id).state == STATE_UNKNOWN
 
 
 @pytest.mark.parametrize("error", [NepConnectionError, NepApiError(500, "error")])

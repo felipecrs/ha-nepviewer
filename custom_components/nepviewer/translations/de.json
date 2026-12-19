@@ -1,0 +1,87 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "Account ist bereits konfiguriert",
+      "unique_id_mismatch": "Die Logindaten gehören zu einem anderen NEPViewer Account. Melde dich mit dem Account an, der vorher genutzt wurde."
+    },
+    "error": {
+      "cannot_connect": "Verbindung fehlgeschlagen",
+      "invalid_auth": "Falsche Logindaten",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "step": {
+      "reauth_confirm": {
+        "data": {
+          "password": "Passwort"
+        },
+        "data_description": {
+          "password": "Das Passwort für deinen NEPViewer Account."
+        },
+        "description": "NEPViewer hat das Passwort des Kontos {email} abgelehnt. Geben Sie ein neues Passwort ein.",
+        "title": "Die Authentifizierung für {name} ist abgelaufen"
+      },
+      "reconfigure": {
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "email": "Die E-Mail Addresse für deinen NEPViewer Account.",
+          "password": "Das Passwort für deinen NEPViewer Account."
+        },
+        "description": "Update the email address or the password of your NEPViewer account."
+      },
+      "user": {
+        "data": {
+          "email": "E-Mail",
+          "password": "Passwort"
+        },
+        "data_description": {
+          "email": "Die E-Mail Addresse für deinen NEPViewer Account.",
+          "password": "Das Passwort für deinen NEPViewer Account."
+        }
+      }
+    }
+  },
+  "device": {
+    "panel": {
+      "name": "Panel {number}"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "ac_frequency": {
+        "name": "AC Frequenz"
+      },
+      "ac_voltage": {
+        "name": "AC Spannung"
+      },
+      "current_power": {
+        "name": "Aktuelle Leistung"
+      },
+      "energy_today": {
+        "name": "Energieerzeugung heute"
+      },
+      "energy_total": {
+        "name": "Energieerzeugung über Lebenszeit"
+      },
+      "last_reported": {
+        "name": "Zuletzt gemeldet"
+      }
+    }
+  },
+  "exceptions": {
+    "api_error": {
+      "message": "Die NEPViewer API gab eine unerwartete Antwort zurück."
+    },
+    "auth_failed": {
+      "message": "Die Authentifizierung mit NEPViewer ist fehlgeschlagen"
+    },
+    "cannot_connect": {
+      "message": "Konnte keine Verbindung zur NEPViewer API herstellen."
+    },
+    "session_rejected": {
+      "message": "NEPViewer hat die Sitzung beendet, da sich eine andere App oder ein anderes Gerät bei demselben Konto angemeldet hat."
+    }
+  }
+}
